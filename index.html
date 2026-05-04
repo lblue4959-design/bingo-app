@@ -1,675 +1,969 @@
 <!DOCTYPE html>
 <html lang="si">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Family Bingo - Final Master Edition</title>
-    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-    
-    <style>
-        :root { 
-            --danger: #e74c3c; --gold: #f1c40f;
-            --bg-color: #f0f2f5; --text-color: #333; --card-bg: #fff; --border-color: #ddd; 
-        }
-        body.dark-mode {
-            --bg-color: #1a1a2e; --text-color: #ecf0f1; --card-bg: #16213e; --border-color: #0f3460; 
-        }
-
-        body { font-family: 'Segoe UI', sans-serif; background: var(--bg-color); margin: 0; padding-bottom: 70px; padding-top: 50px; color: var(--text-color); -webkit-tap-highlight-color: transparent; overflow-x: hidden; transition: background 0.5s, color 0.5s; }
-        
-        .snowflakes { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: -1; background: url('https://cdn.pixabay.com/photo/2014/12/21/23/24/snow-575510_960_720.png') repeat; opacity: 0.1; animation: snow 20s linear infinite; }
-        @keyframes snow { 0% { background-position: 0 0; } 100% { background-position: 500px 1000px; } }
-
-        /* ⬅️ Floating Navigation & Admin Buttons */
-        .theme-toggle-btn { position: fixed; top: 15px; right: 15px; background: var(--card-bg); border: 2px solid var(--border-color); color: var(--text-color); font-size: 20px; padding: 8px 12px; border-radius: 20px; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.1); z-index: 1000; }
-        
-        .float-admin-btn { position: fixed; top: 15px; right: 65px; background: var(--card-bg); border: 2px solid var(--border-color); color: var(--text-color); font-size: 20px; padding: 8px 12px; border-radius: 20px; cursor: pointer; z-index: 1000; box-shadow: 0 2px 5px rgba(0,0,0,0.1); transition: 0.2s; }
-        .float-admin-btn:active { transform: scale(0.9); }
-
-        .float-nav-back { position: fixed; top: 15px; left: 15px; background: var(--card-bg); border: 2px solid var(--border-color); color: var(--text-color); font-size: 14px; padding: 10px 15px; border-radius: 20px; cursor: pointer; z-index: 1000; font-weight:bold; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
-
-        #home-screen { padding: 40px 20px; text-align: center; }
-        .logo-text { font-size: 40px; font-weight: 900; background: -webkit-linear-gradient(#e74c3c, #f39c12); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 10px; }
-        
-        .name-input { width: 90%; max-width: 300px; padding: 15px; font-size: 20px; border-radius: 15px; border: 3px solid #bdc3c7; margin-bottom: 15px; text-align: center; font-weight: bold; outline: none; background: var(--card-bg); color: var(--text-color); cursor: pointer; }
-        select.name-input { appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23bdc3c7%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E"); background-repeat: no-repeat; background-position: right 15px top 50%; background-size: 15px auto; }
-        .name-input:focus { border-color: #e74c3c; }
-
-        .btn-enter { width: 90%; padding: 20px; font-size: 20px; font-weight: bold; border: none; border-radius: 15px; cursor: pointer; color: white; background: linear-gradient(135deg, #e74c3c, #c0392b); box-shadow: 0 4px 15px rgba(231,76,60,0.4); transition: 0.2s; margin-top:10px; }
-        .btn-enter:active { transform: scale(0.95); }
-
-        #timer-bar-container { width: 100%; height: 6px; background: #ddd; display: none; }
-        #timer-bar { height: 100%; width: 100%; background: #e74c3c; transition: width 0.1s linear; }
-
-        header { background: var(--card-bg); padding: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); text-align: center; border-bottom: 3px solid var(--border-color); display: none; margin-top:-50px; padding-top: 65px; }
-        .header-active-me { border-bottom-color: #27ae60 !important; background: #e8f5e9 !important; color:#111; }
-        .header-active-wait { border-bottom-color: var(--danger) !important; background: #ffebee !important; color:#111; }
-        #turn-status { font-size: 13px; font-weight: bold; margin-top: 5px; padding: 4px 8px; border-radius: 8px; display: inline-block; background: rgba(0,0,0,0.1); color: var(--text-color); }
-        
-        #lobby-screen { padding: 20px; text-align: center; display: none; }
-        .player-tag { display: block; background: var(--card-bg); color: var(--text-color); padding: 12px; border-radius: 10px; margin: 8px auto; font-weight: bold; width: 80%; box-shadow: 0 2px 5px rgba(0,0,0,0.1); border-left: 5px solid #f39c12; position: relative; }
-        .score-badge { float: right; background: var(--gold); color: #8e44ad; padding: 2px 8px; border-radius: 10px; font-size: 14px; }
-        .debt-badge { float: right; background: #ffebee; color: #e74c3c; padding: 2px 8px; border-radius: 10px; font-size: 12px; margin-right: 5px; border: 1px solid #e74c3c; }
-        .rank-badge { font-size: 16px; margin-right: 5px; }
-
-        .start-btn { background: #34495e; color: white; border: none; padding: 16px 32px; font-size: 18px; font-weight: bold; border-radius: 30px; cursor: pointer; margin-top: 10px; width: 100%; max-width: 280px; box-shadow: 0 5px 15px rgba(0,0,0,0.2); transition: 0.3s; }
-        .start-btn:disabled { background: #7f8c8d; cursor: not-allowed; opacity: 0.7; box-shadow: none; }
-        
-        .leaderboard-btn { background: var(--gold); color: #8e44ad; border: none; padding: 12px 20px; font-size: 14px; font-weight: bold; border-radius: 20px; cursor: pointer; margin-top: 15px; box-shadow: 0 3px 10px rgba(241,196,15,0.4); }
-        .loan-btn { background: #e74c3c; color: white; border: none; padding: 12px 20px; border-radius: 20px; font-weight: bold; cursor: pointer; display: none; font-size: 14px; width: 100%; max-width: 280px; margin: 15px auto 0 auto; box-shadow: 0 3px 10px rgba(231,76,60,0.4); }
-        
-        #game-screen { display: none; padding: 15px; max-width: 420px; margin: 0 auto; }
-        .bingo-letters { display: flex; justify-content: space-between; margin-bottom: 15px; }
-        .b-letter { width: 42px; height: 42px; background: var(--card-bg); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 18px; color: #bdc3c7; border: 1px solid var(--border-color); transition: 0.3s; }
-        .b-letter.active { background: var(--danger); color: white; transform: scale(1.1) rotate(5deg); border:none; }
-        
-        .board-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; background: var(--card-bg); padding: 10px; border-radius: 15px; border: 1px solid var(--border-color); transition: 0.5s; }
-        .cell { border-radius: 8px; padding: 16px 0; font-size: 20px; font-weight: 900; text-align: center; cursor: pointer; transition: 0.3s; border: 3px solid transparent; }
-        
-        .dynamic-theme .cell { background: var(--t-cell-bg); color: var(--t-cell-text); }
-        .dynamic-theme .cell.marked { background: var(--t-mark-bg) !important; color: white !important; }
-        .dynamic-theme .cell.selected { border-color: #3498db !important; background: #e0f7fa !important; transform: scale(1.05); color: #2980b9 !important; }
-        
-        .disabled-board { opacity: 0.7; pointer-events: none; filter: grayscale(20%); }
-        
-        .opponents-area { margin-top: 20px; border-top: 2px solid var(--border-color); padding-top: 15px; }
-        .opp-card { background: var(--card-bg); padding: 15px; border-radius: 10px; margin-bottom: 10px; border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; }
-        
-        .action-btn { border: none; padding: 15px; border-radius: 12px; width: 100%; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 15px; color: white; }
-        .btn-confirm { background: #3498db; display: none; }
-        .btn-small-reset { background: transparent; border: 2px solid #95a5a6; color: #7f8c8d; padding: 8px 15px; border-radius: 20px; font-size: 12px; font-weight: bold; margin-top: 20px; cursor: pointer; display: block; margin-left: auto; margin-right: auto; }
-
-        /* Throw Items & Reactions */
-        .throw-btn { background: none; border: none; font-size: 22px; cursor: pointer; padding: 0 5px; transition: 0.2s; }
-        .throw-btn:active { transform: scale(0.7); }
-        .splat-anim { position: fixed; font-size: 80px; pointer-events: none; z-index: 9999; animation: splat 1.5s forwards; }
-        @keyframes splat { 0% { transform: scale(0) rotate(0deg); opacity: 1; } 20% { transform: scale(1.5) rotate(45deg); } 80% { transform: scale(1.2) translateY(20px); opacity: 1; } 100% { transform: scale(1) translateY(50px); opacity: 0; } }
-
-        #reaction-bar { position: fixed; bottom: 0; left: 0; width: 100%; background: var(--card-bg); box-shadow: 0 -2px 10px rgba(0,0,0,0.1); display: flex; justify-content: space-around; padding: 10px 0; z-index: 100; display: none; border-top: 1px solid var(--border-color); }
-        .react-btn { font-size: 28px; cursor: pointer; transition: 0.2s; background: none; border: none; }
-        .react-btn:active { transform: scale(0.8); }
-        .floating-emoji { position: fixed; bottom: 60px; font-size: 40px; pointer-events: none; animation: floatUp 3s ease-out forwards; z-index: 1000; }
-        @keyframes floatUp { 0% { transform: translateY(0) scale(1); opacity: 1; } 100% { transform: translateY(-300px) scale(1.5); opacity: 0; } }
-
-        .victory-dancer { font-size: 100px; text-align: center; margin: 10px 0; animation: dance 0.8s infinite alternate; text-shadow: 0 10px 20px rgba(0,0,0,0.3); }
-        @keyframes dance { 0% { transform: translateY(0) rotate(-10deg) scale(1); } 100% { transform: translateY(-30px) rotate(10deg) scale(1.2); } }
-
-        /* Modals & Admin Screen */
-        #leaderboard-modal, #animal-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 2000; align-items: center; justify-content: center; }
-        .modal-content { background: var(--card-bg); padding: 20px; border-radius: 15px; width: 80%; max-width: 350px; text-align: center; color: var(--text-color); border: 2px solid var(--border-color); }
-        .modal-btn { background: #27ae60; color: white; border: none; padding: 12px 25px; border-radius: 10px; cursor: pointer; font-weight: bold; font-size:16px; margin-top:10px; width:100%; }
-        .modal-close { background: transparent; color: #95a5a6; border: none; margin-top: 10px; cursor: pointer; font-weight: bold; text-decoration:underline; }
-
-        #admin-screen { display: none; padding: 20px; text-align: center; background: #2c3e50; color: white; min-height: 100vh; position: fixed; top:0; left:0; width:100%; z-index: 9999; box-sizing: border-box; overflow-y: auto;}
-        
-        .admin-back-btn { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.3); color: white; padding: 8px 15px; border-radius: 20px; font-weight: bold; font-size: 14px; cursor: pointer; position: fixed; top: 15px; left: 15px; z-index: 10001; transition: 0.2s;}
-        .admin-back-btn:active { background: rgba(255,255,255,0.3); }
-
-        .admin-title { color: #f1c40f; font-size: 24px; font-weight: bold; margin-bottom: 20px; border-bottom: 2px solid #7f8c8d; padding-bottom: 10px; margin-top: 50px;}
-        .admin-controls { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
-        .admin-input { padding: 10px; font-size: 16px; border-radius: 8px; border: none; text-align: center; }
-        .admin-btn { background: #e74c3c; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; }
-        .admin-btn-blue { background: #3498db; }
-        .admin-btn-green { background: #27ae60; }
-        .admin-btn-gold { background: #f1c40f; color: #333; }
-        
-        #winner-announcement { text-align:center; font-size:20px; font-weight:900; color:var(--danger); margin:15px 0; animation: bounce 0.5s; }
-        #series-winner { display: none; background: linear-gradient(135deg, #f1c40f, #f39c12); color: white; padding: 20px; border-radius: 15px; text-align: center; font-size: 22px; font-weight: 900; box-shadow: 0 10px 30px rgba(241,196,15,0.6); margin-bottom: 20px; border: 4px solid #fff; animation: pop 0.5s ease-out; }
-        @keyframes pop { 0% { transform: scale(0.5); } 100% { transform: scale(1); } }
-        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>අපේ ත්‍රීවිල්</title>
+  <script>
+    window.onerror = function(msg, url, line) {
+      if(msg.includes('Script error')) return true;
+      return false;
+    };
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+  <script>
+    tailwind.config = { darkMode: 'class', theme: { extend: {} } }
+  </script>
+  <style>
+    body { -webkit-tap-highlight-color: transparent; transition: background-color 0.3s; }
+    .animate-fade-in { animation: fadeIn 0.3s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; }
+    @keyframes twPulse { 0%,100% { opacity:1; } 50% { opacity:0.6; } }
+    .tw-pending { animation: twPulse 2s infinite; }
+    .tw-header { background: linear-gradient(135deg, #1e40af 0%, #312e81 50%, #1e1b4b 100%); }
+    .modal-overlay { background-color: rgba(0, 0, 0, 0.5); backdrop-filter: blur(4px); }
+  </style>
 </head>
-<body>
+<body class="bg-slate-50 text-gray-800 font-sans dark:bg-gray-900 dark:text-gray-100 transition-colors">
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef } = React;
 
-<button class="float-nav-back" onclick="navigateBack()" id="global-back-btn" style="display:none;">⬅️ ආපසු</button>
-<button class="float-admin-btn" onclick="openAdminPanel()">⚙️</button>
-<button class="theme-toggle-btn" onclick="toggleDarkMode()" id="theme-btn">🌙</button>
-
-<div class="snowflakes"></div>
-
-<div id="admin-screen">
-    <button class="admin-back-btn" onclick="closeAdminPanel()">⬅️ ආපසු</button>
-
-    <div class="admin-title">⚡ GOD MODE PANEL</div>
-    <div class="admin-controls">
-        <h4 style="margin:5px 0;">Target Player (නම ගහන්න)</h4>
-        <input type="text" id="admin-target-user" class="admin-input" placeholder="උදා: අම්මා">
-        <button class="admin-btn admin-btn-blue" onclick="adminGiveCoins()">💰 +50 කාසි දෙන්න</button>
-        <button class="admin-btn" onclick="adminKickPlayer()">🥾 ගේම් එකෙන් එලවන්න (Kick)</button>
-    </div>
-    <div class="admin-controls" style="border-top: 1px dashed #7f8c8d; padding-top: 15px;">
-        <h4 style="margin:5px 0;">Global Settings</h4>
-        <input type="number" id="admin-target-score" class="admin-input" placeholder="කප් එකට ලකුණු ගාණ (උදා: 100)">
-        <button class="admin-btn admin-btn-green" onclick="adminSetTarget()">🎯 කස්ටම් ලකුණු සෙට් කරන්න</button>
-        <button class="admin-btn" style="background:#8e44ad;" onclick="adminUnlockTournament()">🔓 ටූනමන්ට් අන්ලොක් කරන්න</button>
-        <h4 style="margin:10px 0 5px 0; color:#e74c3c;">Danger Zone</h4>
-        <button class="admin-btn admin-btn-gold" onclick="adminResetCash()">💰 සල්ලි 20ට & ණය Reset කරන්න</button>
-        <button class="admin-btn" onclick="adminForceReset()">🛑 සර්වර් රීසෙට් (Clear All)</button>
-    </div>
-</div>
-
-<div id="animal-modal">
-    <div class="modal-content">
-        <h3 style="margin-top:0;">🐾 සතාව වෙනස් කරන්න</h3>
-        <select id="modal-animal-select" class="name-input" style="width:100%;"></select>
-        <button class="modal-btn" onclick="saveNewAnimal()">✅ සේව් කරන්න</button>
-        <button class="modal-close" onclick="closeAnimalModal()">අවලංගු කරන්න</button>
-    </div>
-</div>
-
-<div id="leaderboard-modal">
-    <div class="modal-content">
-        <h2 style="color:#f39c12; margin-top:0;">🏆 සදාකාලික ශූරයින්</h2>
-        <ul id="leaderboard-list" style="list-style:none; padding:0; font-size:18px; font-weight:bold; text-align:left; max-height:200px; overflow-y:auto;"></ul>
-        <button class="modal-close" onclick="document.getElementById('leaderboard-modal').style.display='none'">වසන්න</button>
-    </div>
-</div>
-
-<div id="home-screen">
-    <div class="logo-text">CASINO<br>BINGO 🎲</div>
-    <input type="text" id="player-name-input" class="name-input" placeholder="ඔබේ නම (උදා: අම්මා)">
-    <select id="animal-select" class="name-input">
-        <option value="" disabled selected>සතෙක් තෝරන්න...</option>
-    </select>
-    <button class="btn-enter" onclick="joinGame(false)">🚀 ගේම් එකට ඇතුල් වෙන්න</button>
-</div>
-
-<header id="app-header">
-    <div id="timer-bar-container"><div id="timer-bar"></div></div>
-    <h1 id="player-display">Bingo</h1>
-    <div id="turn-status">සම්බන්ධ වෙමින්...</div>
-</header>
-
-<div id="lobby-screen">
-    <div id="series-winner"></div>
-    <h3 id="lobby-title" style="font-size:16px;">සම්බන්ධ වී ඇති පිරිස<br><span style="font-size:12px; color:#e67e22;">(ශූරතාවයට ලකුණු <span id="target-score-display">--</span> ක් අවශ්‍යයි)</span></h3>
-    
-    <button id="refresh-btn" class="btn-small-reset" style="margin:5px auto 15px auto; border-color:#9b59b6; color:#9b59b6;" onclick="manualRefresh()">🔄 රීෆ්‍රෙෂ් කරන්න</button>
-    
-    <div id="player-list">සම්බන්ධ වෙමින්...</div>
-    
-    <button id="loan-btn" class="loan-btn" onclick="takeBankLoan()">🏦 බැංකු ණය ගන්න (💰20 ලැබී 25ක් ණය වේ)</button>
-
-    <div class="timer-toggle-container" id="timer-toggle-div" style="display:none; margin-top:15px;">
-        <input type="checkbox" id="timer-checkbox"> <label for="timer-checkbox">⏱️ තත්පර 10 ටයිමර් එක දාන්න</label>
-    </div>
-
-    <button id="start-round-btn" class="start-btn" style="display:none;" onclick="startGame()">⏳ තව කෙනෙක් එනතුරු රැඳී සිටින්න...</button>
-    
-    <button class="leaderboard-btn" onclick="showLeaderboard()">🏆 සදාකාලික ශූරයින්</button>
-    
-    <button class="btn-small-reset" style="margin-top:25px; border-color:#3498db; color:#3498db;" onclick="openAnimalModal()">🐾 මගේ සතාව වෙනස් කරන්න</button>
-</div>
-
-<div id="game-screen">
-    <div class="bingo-letters">
-        <div class="b-letter" id="l0">B</div><div class="b-letter" id="l1">I</div><div class="b-letter" id="l2">N</div><div class="b-letter" id="l3">G</div><div class="b-letter" id="l4">O</div>
-    </div>
-    <div class="board-grid dynamic-theme" id="main-board"></div>
-    <button id="confirm-btn" class="action-btn btn-confirm" onclick="confirmSelection()">✅ තහවුරු කරන්න</button>
-    <div id="winner-announcement"></div>
-    <button id="next-round-btn" class="action-btn" style="background:#27ae60; display:none;" onclick="requestNextRound()">🔄 ඊළඟ වටයට යන්න</button>
-    
-    <div class="opponents-area">
-        <h4 style="margin:0 0 10px 0;">අනිත් අයගේ ප්‍රගතිය</h4>
-        <div id="opponents-list"></div>
-    </div>
-</div>
-
-<div id="reaction-bar">
-    <button class="react-btn" onclick="sendReaction('😂')">😂</button>
-    <button class="react-btn" onclick="sendReaction('😡')">😡</button>
-    <button class="react-btn" onclick="sendReaction('😭')">😭</button>
-    <button class="react-btn" onclick="sendReaction('🎉')">🎉</button>
-    <button class="react-btn" onclick="sendReaction('😎')">😎</button>
-</div>
-
-<script>
+    // Firebase Settings
     const firebaseConfig = {
-        apiKey: "AIzaSyA-sIDgZLJzU_23MquitQz1RCF2OdAVUrw",
-        authDomain: "familybingo-34de1.firebaseapp.com",
-        databaseURL: "https://familybingo-34de1-default-rtdb.firebaseio.com",
-        projectId: "familybingo-34de1"
+      apiKey: "AIzaSyDlEkpabHwMNYq2OKrK9ivE6xCQ7_UlqTE",
+      authDomain: "apeginum.firebaseapp.com",
+      projectId: "apeginum",
+      storageBucket: "apeginum.firebasestorage.app",
+      messagingSenderId: "1030809742719",
+      appId: "1:1030809742719:web:33981031dcaed87b04be4a"
     };
-    firebase.initializeApp(firebaseConfig);
-    const db = firebase.database();
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
 
-    /* --- SCREEN NAVIGATION --- */
-    let currentScreen = 'home-screen';
-    function switchScreen(screenId) {
-        document.getElementById('home-screen').style.display = 'none';
-        document.getElementById('lobby-screen').style.display = 'none';
-        document.getElementById('game-screen').style.display = 'none';
-        
-        if(screenId !== 'admin') {
-            document.getElementById(screenId).style.display = 'block';
-            currentScreen = screenId;
-        }
-        document.getElementById('global-back-btn').style.display = (screenId === 'home-screen' || screenId === 'admin') ? 'none' : 'block';
-    }
+    const sinhalaMonths = ['ජනවාරි','පෙබරවාරි','මාර්තු','අප්‍රේල්','මැයි','ජූනි','ජූලි','අගෝස්තු','සැප්තැම්බර්','ඔක්තෝබර්','නොවැම්බර්','දෙසැම්බර්'];
+    const sinhalaDays = ['ඉරිදා','සඳුදා','අඟහරුවාදා','බදාදා','බ්‍රහස්පතින්දා','සිකුරාදා','සෙනසුරාදා'];
 
-    function navigateBack() {
-        if (currentScreen === 'game-screen') {
-            if(confirm('ගේම් එක මැද නතර කර ලොබියට යාමට අවශ්‍යද?')) requestNextRound();
-        } else if (currentScreen === 'lobby-screen') {
-            logOut();
-        }
-    }
-
-    /* --- THEME --- */
-    let isDark = localStorage.getItem('bingo_darkmode') === 'true';
-    if(isDark) document.body.classList.add('dark-mode');
-    document.getElementById('theme-btn').innerText = isDark ? '☀️' : '🌙';
-
-    function toggleDarkMode() {
-        isDark = !isDark; localStorage.setItem('bingo_darkmode', isDark);
-        document.body.classList.toggle('dark-mode'); document.getElementById('theme-btn').innerText = isDark ? '☀️' : '🌙';
-    }
-    function checkTimeOfDay() {
-        const hour = new Date().getHours();
-        if (hour >= 18 || hour < 6) { document.body.classList.add('dark-mode'); isDark = true; document.getElementById('theme-btn').innerText = '☀️'; } 
-        else { document.body.classList.remove('dark-mode'); isDark = false; document.getElementById('theme-btn').innerText = '🌙'; }
-    }
-    if(!localStorage.getItem('bingo_darkmode')) checkTimeOfDay(); setInterval(checkTimeOfDay, 60000);
-
-    const animals = ["🦁 සිංහයා", "🐶 බල්ලා", "🐱 පූසා", "🦊 නරියා", "🐻 වලහා", "🐼 පැන්ඩා", "🐨 කෝලා", "🐅 ව්‍යාඝ්‍රයා", "🐷 ඌරා", "🐸 ගෙම්බා", "🐵 වඳුරා", "🐧 පෙන්ගුවින්"];
-    const selectEl = document.getElementById('animal-select'); const modalSelectEl = document.getElementById('modal-animal-select');
-    animals.forEach(animal => { 
-        let opt1 = document.createElement('option'); opt1.value = animal; opt1.text = animal; selectEl.appendChild(opt1); 
-        let opt2 = document.createElement('option'); opt2.value = animal; opt2.text = animal; modalSelectEl.appendChild(opt2); 
-    });
-
-    let myName = "", myAnimal = "", myTheme = 0;
-    let myNums = [], myMarks = [], turnOrder = [], currentTurnIdx = 0, gameState = 'waiting', pendingSelection = null;
-    let globalScores = {}, globalDebts = {}, globalAvatars = {}, allTimeWins = {}, customTarget = null, amISpectator = false, activeUsers = [];
-    let lastSyncData = {}; let timerEnabled = false, turnStartTime = 0, timerInterval = null;
-    
-    const MATCH_FEE = 5;
-
-    /* --- AUDIO --- */
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    function playBeep(freq, type, duration) {
-        if(audioCtx.state === 'suspended') audioCtx.resume();
-        const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
-        osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime); gain.gain.setValueAtTime(0.1, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-        osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + duration);
-    }
-    function playTurnSound() { playBeep(880, 'sine', 0.3); }
-    function playWinSound() { playBeep(523.25, 'triangle', 0.2); setTimeout(() => playBeep(659.25, 'triangle', 0.2), 150); setTimeout(() => playBeep(783.99, 'triangle', 0.4), 300); }
-    function playThrowSound() { playBeep(200, 'square', 0.1); setTimeout(() => playBeep(100, 'square', 0.2), 100); }
-
-    window.onload = () => {
-        let savedName = localStorage.getItem("bingo_real_name"); let savedAnimal = localStorage.getItem("bingo_animal_avatar");
-        if(savedName && savedAnimal) { document.getElementById('player-name-input').value = savedName; document.getElementById('animal-select').value = savedAnimal; joinGame(true); }
+    const getTodayDate = () => {
+      const n = new Date();
+      return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;
     };
-    function logOut() {
-        if(confirm("ඔබට නිසැකවම මෙම ගිණුමෙන් ඉවත් වීමට අවශ්‍යද?")) {
-            localStorage.removeItem("bingo_real_name"); localStorage.removeItem("bingo_animal_avatar"); location.reload();
-        }
-    }
+    const getCurrentTimeString = () => new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',hour12:true});
+    const formatTimeDisplay = (d) => d.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true});
+    const formatDateDisplay = (d) => {
+      return `${d.getFullYear()} ${sinhalaMonths[d.getMonth()]} ${d.getDate()}, ${sinhalaDays[d.getDay()]}`;
+    };
 
-    db.ref('lobby').on('value', snap => { activeUsers = snap.val() ? Object.keys(snap.val()) : []; updateDropdowns(); updateLobbyPlayers(); });
-    db.ref('debts').on('value', snap => { globalDebts = snap.val() || {}; updateLobbyPlayers(); });
+    const CHART_COLORS = ['#3b82f6','#10b981','#f43f5e','#f59e0b','#8b5cf6','#ec4899','#14b8a6','#f97316'];
 
-    function manualRefresh() {
-        let btn = document.getElementById('refresh-btn');
-        btn.innerText = "⏳ යාවත්කාලීන වෙමින්...";
-        db.ref('lobby').once('value').then(snap => {
-            activeUsers = snap.val() ? Object.keys(snap.val()) : [];
-            db.ref('scores').once('value').then(s => {
-                globalScores = s.val() || {};
-                updateLobbyPlayers();
-                setTimeout(() => { btn.innerText = "🔄 රීෆ්‍රෙෂ් කරන්න"; }, 500);
-            });
-        });
-    }
+    const defaultTw = {
+      commonFund: 0,
+      contributions: [],
+      expenses: [],
+      categories: ['ඉන්ධන','සර්විස්','රක්ෂණ','රිපෙයා','පොලිස් ගාස්තු','වෙනත්'],
+      members: ['Vajira','Nalaka','Shan','Tharusha'],
+      userPins: {},
+      adminPin: '2026'
+    };
 
-    function updateDropdowns() {
-        let activeAvatars = activeUsers.map(u => globalAvatars[u]).filter(Boolean);
-        ['animal-select', 'modal-animal-select'].forEach(id => {
-            const el = document.getElementById(id); if(!el) return;
-            Array.from(el.options).forEach(opt => {
-                if(opt.value === "") return;
-                if(activeAvatars.includes(opt.value) && opt.value !== myAnimal) { opt.disabled = true; opt.text = opt.value + " (දැනටමත් ඉන්නවා)"; } 
-                else { opt.disabled = false; opt.text = opt.value; }
-            });
-        });
-    }
+    // ===== DONUT CHART =====
+    const DonutChart = ({ data, title }) => {
+      const total = data.reduce((s,i) => s + i.amount, 0);
+      if (!total) return <p className="text-gray-400 text-xs text-center py-4">දත්ත නොමැත</p>;
+      let offset = 0;
+      return (
+        <div className="flex flex-col sm:flex-row items-center gap-4 mt-2">
+          <div className="relative w-36 h-36 flex-shrink-0">
+            <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
+              {data.map((item,i) => {
+                const c = 2*Math.PI*25;
+                const da = `${(item.amount/total)*c} ${c}`;
+                const off = -offset;
+                offset += (item.amount/total)*c;
+                return <circle key={i} cx="50" cy="50" r="25" fill="transparent" stroke={item.color} strokeWidth="50" strokeDasharray={da} strokeDashoffset={off} className="transition-all duration-700"/>;
+              })}
+              <circle cx="50" cy="50" r="28" className="fill-white dark:fill-gray-800"/>
+            </svg>
+            <div className="absolute inset-0 flex items-center justify-center flex-col text-center px-1">
+              <span className="text-[9px] text-gray-500 font-bold dark:text-gray-400 leading-tight">{title}</span>
+              <span className="text-[11px] font-black text-gray-800 dark:text-white mt-0.5">Rs.<br/>{total.toLocaleString()}</span>
+            </div>
+          </div>
+          <div className="flex-1 w-full space-y-1.5 max-h-44 overflow-y-auto hide-scrollbar">
+            {data.map((item,i) => (
+              <div key={i} className="flex justify-between items-center text-xs bg-gray-50 dark:bg-gray-900/50 p-2 rounded-lg border border-gray-100 dark:border-gray-700">
+                <div className="flex items-center gap-2 overflow-hidden">
+                  <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{background:item.color}}></div>
+                  <span className="font-bold truncate dark:text-gray-300">{item.name}</span>
+                </div>
+                <span className="font-black dark:text-white whitespace-nowrap ml-2">Rs.{item.amount.toLocaleString()}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    };
 
-    function getThemeStyleString(themeIndex) {
-        let hue1 = (themeIndex * 137.5) % 360; let hue2 = (hue1 + 50) % 360; 
-        return `--t-cell-bg: hsl(${hue1}, 40%, 92%); --t-cell-text: hsl(${hue1}, 80%, 25%); --t-mark-bg: linear-gradient(135deg, hsl(${hue1}, 85%, 55%), hsl(${hue2}, 85%, 45%));`;
-    }
-    function getPlayerLevelBadge(wins) { if(!wins) return "🥉"; if(wins < 3) return "🥉"; if(wins < 7) return "🥈"; if(wins < 15) return "🥇"; return "💎"; }
+    // ===== MAIN APP =====
+    function App() {
+      const [currentUser, setCurrentUser] = useState(null);
+      const [loginStep, setLoginStep] = useState(1);
+      const [selectedName, setSelectedName] = useState('');
+      const [customName, setCustomName] = useState('');
+      const [pinInput, setPinInput] = useState('');
 
-    /* --- ADMIN --- */
-    function openAdminPanel() {
-        let pin = prompt("ඇඩ්මින් මුරපදය (PIN):");
-        if(pin === "1896") { document.getElementById('admin-screen').style.display = 'block'; } 
-        else if(pin !== null) alert("❌ වැරදි මුරපදයක්!");
-    }
-    function closeAdminPanel() {
-        document.getElementById('admin-screen').style.display = 'none';
-    }
+      const [twData, setTwData] = useState(defaultTw);
+      const [isLoading, setIsLoading] = useState(true);
+      const [isAdmin, setIsAdmin] = useState(false);
+      const [activeTab, setActiveTab] = useState('dashboard');
+      const [isDarkMode, setIsDarkMode] = useState(false);
+      const [currentTime, setCurrentTime] = useState(new Date());
+      const [toasts, setToasts] = useState([]);
+      
+      const [editingTx, setEditingTx] = useState(null);
 
-    function adminGiveCoins() { let t = document.getElementById('admin-target-user').value.trim(); if(t) db.ref('scores/'+t).transaction(c => (c||0)+50).then(()=>alert("💰 සල්ලි යැව්වා!")); }
-    function adminKickPlayer() { let t = document.getElementById('admin-target-user').value.trim(); if(t) { db.ref('lobby/'+t).remove(); alert("🥾 එලෙව්වා!"); } }
-    function adminSetTarget() { let s = parseInt(document.getElementById('admin-target-score').value); if(s) { db.ref('lobby_settings/customTarget').set(s); alert("🎯 Target සෙට් කළා."); } }
-    function adminForceReset() { if(confirm("මුළු සර්වර් එකම මකා දමන්නද?")) db.ref().update({ 'game': null, 'live_sync': null, 'lobby': null, 'scores': null, 'debts': null, 'tournament_locked': false, 'lobby_settings': null }); }
-    function adminResetCash() {
-        if(confirm("හැමෝගෙම සල්ලි 20ට හැරවීමට සහ ණය මැකීමට අවශ්‍යද?")) {
-            db.ref('lobby').once('value', s => {
-                let users = s.val() ? Object.keys(s.val()) : []; let resetScores = {};
-                users.forEach(u => resetScores[u] = 20); 
-                db.ref().update({'scores': resetScores, 'debts': null}).then(() => alert("✅ සල්ලි 20ට Reset කළා! ණයත් මැකුවා."));
-            });
-        }
-    }
-    function adminUnlockTournament() { db.ref('tournament_locked').set(false); alert("🔓 අන්ලොක් කළා!"); }
+      const activeMembers = twData.members || defaultTw.members;
 
-    db.ref('lobby_settings').on('value', snap => {
-        let data = snap.val() || {}; customTarget = data.customTarget || null; updateLobbyPlayers(); 
-    });
+      // Forms
+      const [newContrib, setNewContrib] = useState({ name: '', amount: '', note: '', date: getTodayDate() });
+      const [newExp, setNewExp] = useState({ category: 'ඉන්ධන', amount: '', payer: 'පොදු මුදලෙන්', note: '', date: getTodayDate() });
 
-    function takeBankLoan() { 
-        if(confirm("බැංකුවෙන් 💰 20 ක් ලබා ගන්නවාද? \n(පොලියත් සමඟ 💰 25 ක් මීළඟ දිනුම් වලින් අය කෙරේ)")){
-            db.ref('scores/' + myName).transaction(c => (c||0) + 20);
-            db.ref('debts/' + myName).transaction(d => (d||0) + 25).then(() => { alert("🏦 ණය ලබා ගත්තා!"); });
-        }
-    }
+      const saveTimerRef = useRef(null);
+      const twRef = db.collection('artifacts').doc('ape-ginum-app').collection('public').doc('threeweel');
 
-    function openAnimalModal() { document.getElementById('animal-modal').style.display = 'flex'; document.getElementById('modal-animal-select').value = myAnimal; updateDropdowns(); }
-    function closeAnimalModal() { document.getElementById('animal-modal').style.display = 'none'; }
-    function saveNewAnimal() {
-        let newAnimal = document.getElementById('modal-animal-select').value; if(!newAnimal) return;
-        myAnimal = newAnimal; localStorage.setItem("bingo_animal_avatar", myAnimal); db.ref('avatars/' + myName).set(myAnimal);
-        document.getElementById('player-display').innerHTML = `${myAnimal.split(' ')[0]} ${myName} <span style='font-size:12px; color:#f39c12;'>🎲 v25.0</span>`;
-        closeAnimalModal();
-    }
+      useEffect(() => {
+        if(activeMembers.length > 0 && !selectedName) setSelectedName(activeMembers[0]);
+        if(activeMembers.length > 0 && !newContrib.name) setNewContrib(p => ({...p, name: activeMembers[0]}));
+      }, [activeMembers]);
 
-    function joinGame(isAuto = false) {
-        if(audioCtx.state === 'suspended') audioCtx.resume();
-        let inputName = document.getElementById('player-name-input').value.trim(); let selectedAnimal = document.getElementById('animal-select').value;
-        if(!isAuto) {
-            if(!inputName) return alert("කරුණාකර නමක් ඇතුලත් කරන්න!"); if(!selectedAnimal) return alert("කරුණාකර සතෙක් තෝරන්න!");
-            myName = inputName; myAnimal = selectedAnimal;
-            localStorage.setItem("bingo_real_name", myName); localStorage.setItem("bingo_animal_avatar", myAnimal);
-        } else { myName = inputName; myAnimal = selectedAnimal; }
+      useEffect(() => {
+        const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+        try {
+          if (localStorage.getItem('tw_theme') === 'dark') { setIsDarkMode(true); document.documentElement.classList.add('dark'); }
+          const sn = localStorage.getItem('tw_savedName');
+          if (sn) setSelectedName(sn);
+        } catch(e){}
+        const onHide = () => { if(document.visibilityState==='hidden') setIsAdmin(false); };
+        document.addEventListener('visibilitychange', onHide);
+        return () => { clearInterval(timer); document.removeEventListener('visibilitychange', onHide); };
+      }, []);
+
+      useEffect(() => {
+        twRef.get().then(snap => {
+          if (snap.exists) setTwData({ ...defaultTw, ...snap.data() });
+          else twRef.set(defaultTw);
+          setIsLoading(false);
+        }).catch(() => setIsLoading(false));
+      }, []);
+
+      const showToast = (msg, type='success') => {
+        const id = Date.now();
+        setToasts(p => [...p, {id, msg, type}]);
+        setTimeout(() => setToasts(p => p.filter(t => t.id !== id)), 3000);
+      };
+
+      const saveTw = (updates) => {
+        const merged = { ...twData, ...updates };
+        setTwData(merged);
+        if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = setTimeout(() => {
+          twRef.set(updates, { merge: true }).catch(console.error);
+        }, 800);
+      };
+
+      const toggleDark = () => {
+        const next = !isDarkMode;
+        setIsDarkMode(next);
+        if (next) { document.documentElement.classList.add('dark'); localStorage.setItem('tw_theme','dark'); }
+        else { document.documentElement.classList.remove('dark'); localStorage.setItem('tw_theme','light'); }
+      };
+
+      const toggleAdmin = () => {
+        if (isAdmin) { setIsAdmin(false); showToast('ලොක් කරන ලදී','info'); return; }
+        const p = prompt('ඇඩ්මින් මුරපදය:');
+        if (p === twData.adminPin) { setIsAdmin(true); showToast('ඇඩ්මින් ලොගින් සාර්ථකයි!'); }
+        else if (p !== null) alert('මුරපදය වැරදියි!');
+      };
+
+      // ===== LOGIN =====
+      const handleLoginNext = () => {
+        const name = selectedName === 'NEW' ? customName.trim() : selectedName;
+        if (!name) return;
+        setLoginStep(2);
+        try { const sp = localStorage.getItem(`tw_pin_${name}`); if(sp) setPinInput(sp); else setPinInput(''); } catch(e){ setPinInput(''); }
+      };
+
+      const handleLoginConfirm = () => {
+        const name = selectedName === 'NEW' ? customName.trim() : selectedName;
+        if (!pinInput.trim()) return showToast('PIN ඇතුළත් කරන්න!','error');
+        const pins = twData.userPins || {};
         
-        switchScreen('lobby-screen');
-        document.getElementById('app-header').style.display = 'block';
-        document.getElementById('player-display').innerHTML = `${myAnimal.split(' ')[0]} ${myName} <span style='font-size:12px; color:#f39c12;'>🎲 v25.0</span>`;
-        startFirebase();
-    }
-
-    let loadTime = Date.now();
-    function startFirebase() {
-        db.ref('.info/connected').on('value', snap => { if (snap.val() === true) { document.getElementById('turn-status').innerText = "සම්බන්ධ විය!"; document.getElementById('turn-status').style.background = "#d4edda"; } });
-
-        db.ref('avatars/' + myName).set(myAnimal);
-        db.ref('avatars').on('value', s => { globalAvatars = s.val() || {}; updateDropdowns(); updateLobbyPlayers(); renderSyncUI(); });
-        db.ref('all_time_wins').on('value', snap => { allTimeWins = snap.val() || {}; updateLobbyPlayers(); });
-
-        db.ref('game/reactions').limitToLast(1).on('child_added', snap => { let data = snap.val(); if(data.time > loadTime) showFloatingEmoji(data.e, data.by); });
-        db.ref('game/throws').limitToLast(1).on('child_added', snap => {
-            let data = snap.val(); if(data.time > loadTime) { if(data.to === myName) { showSplatAnimation(data.item); playThrowSound(); } else if(data.from === myName) { playThrowSound(); } }
-        });
-
-        db.ref('tournament_locked').once('value', lockSnap => {
-            db.ref('scores/' + myName).once('value', scoreSnap => {
-                if(lockSnap.val() && scoreSnap.val() === null) {
-                    amISpectator = true;
-                    switchScreen('lobby-screen');
-                    document.getElementById('start-round-btn').style.display = 'none'; document.getElementById('loan-btn').style.display = 'none'; 
-                    document.getElementById('lobby-title').innerHTML = "<span style='color:red; font-size:18px;'>🚫 තරඟාවලියක් දැනටමත් ආරම්භ වී ඇත! එය අවසන් වන තුරු රැඳී සිටින්න.</span>";
-                    
-                    db.ref('scores').on('value', s => { globalScores = s.val() || {}; updateLobbyPlayers(); });
-                    db.ref('tournament_locked').on('value', autoJoinSnap => { if(autoJoinSnap.val() === false || autoJoinSnap.val() === null) { alert("නව තරඟාවලියක් ආරම්භ විය! ඔබව දැන් ඇතුලත් කරගැනේ."); location.reload(); } });
-                } else {
-                    amISpectator = false;
-                    document.getElementById('start-round-btn').style.display = 'inline-block'; 
-                    if(scoreSnap.val() === null) db.ref('scores/' + myName).set(20);
-                    
-                    db.ref('lobby/' + myName).set(true); db.ref('lobby/' + myName).onDisconnect().remove();
-
-                    db.ref('scores').on('value', s => {
-                        globalScores = s.val() || {};
-                        if(globalScores[myName] < MATCH_FEE) { document.getElementById('loan-btn').style.display = 'block'; } 
-                        else { document.getElementById('loan-btn').style.display = 'none'; }
-                        updateLobbyPlayers(); checkSeriesWinner();
-                    });
-
-                    db.ref('live_sync/' + myName).once('value', dSnap => {
-                        let d = dSnap.val();
-                        if(d && d.n) { myNums = d.n; myMarks = d.m || []; myTheme = d.t || 0; renderBoard(); } 
-                        else { generateBoard(); }
-                        initGameListeners();
-                    });
-                }
-            });
-        });
-    }
-
-    function initGameListeners() {
-        db.ref('game/settings').on('value', handleSettings); db.ref('game/calls').on('value', handleCalls); db.ref('game/winner').on('value', handleWinner); db.ref('live_sync').on('value', handleSync);
-    }
-
-    function sendReaction(emoji) { db.ref('game/reactions').push({ e: emoji, by: myName, time: firebase.database.ServerValue.TIMESTAMP }); }
-    function showFloatingEmoji(emoji, sender) { let el = document.createElement('div'); el.className = 'floating-emoji'; el.innerText = emoji; el.style.left = Math.random() * 80 + 10 + '%'; document.body.appendChild(el); setTimeout(() => el.remove(), 3000); }
-    function throwItem(targetPlayer, item) { db.ref('game/throws').push({to: targetPlayer, from: myName, item: item, time: firebase.database.ServerValue.TIMESTAMP}); }
-    function showSplatAnimation(item) { let el = document.createElement('div'); el.className = 'splat-anim'; el.innerText = item; el.style.left = (Math.random() * 60 + 20) + '%'; el.style.top = (Math.random() * 40 + 30) + '%'; document.body.appendChild(el); setTimeout(() => el.remove(), 1500); }
-
-    function showLeaderboard() {
-        let listHTML = ""; let sorted = Object.entries(allTimeWins).sort((a,b) => b[1] - a[1]);
-        if(sorted.length === 0) listHTML = "<li>තාම කවුරුත් කප් එකක් අරන් නෑ!</li>";
-        else {
-            sorted.forEach((item, index) => {
-                let medal = index === 0 ? "👑" : (index === 1 ? "🥈" : (index === 2 ? "🥉" : "🔸")); let badge = getPlayerLevelBadge(item[1]);
-                listHTML += `<li style="padding:10px 0; border-bottom:1px solid var(--border-color);">${medal} ${badge} ${item[0]} <span style="float:right; color:#e74c3c;">${item[1]} Wins</span></li>`;
-            });
+        if (selectedName === 'NEW') {
+            if(!activeMembers.includes(name)) {
+                saveTw({ members: [...activeMembers, name], userPins: { ...pins, [name]: pinInput } });
+            }
+            setCurrentUser(name);
+            try { localStorage.setItem('tw_savedName', name); localStorage.setItem(`tw_pin_${name}`, pinInput); } catch(e){}
+            return;
         }
-        document.getElementById('leaderboard-list').innerHTML = listHTML; document.getElementById('leaderboard-modal').style.display = 'flex';
-    }
 
-    function getTargetScore(count) { if(customTarget) return customTarget; if(count <= 2) return 50; if(count === 3) return 70; return 100; }
+        if (pins[name]) {
+          if (pins[name] === pinInput) {
+            setCurrentUser(name);
+            try { localStorage.setItem('tw_savedName', name); localStorage.setItem(`tw_pin_${name}`, pinInput); } catch(e){}
+          } else showToast('PIN වැරදියි!','error');
+        } else {
+          saveTw({ userPins: { ...pins, [name]: pinInput } });
+          setCurrentUser(name);
+          try { localStorage.setItem('tw_savedName', name); localStorage.setItem(`tw_pin_${name}`, pinInput); } catch(e){}
+        }
+      };
 
-    function updateLobbyPlayers() {
-        let listStr = ""; 
-        let onlinePlayersList = Object.keys(globalScores).filter(p => activeUsers.includes(p));
-        let targetScore = getTargetScore(onlinePlayersList.length > 0 ? onlinePlayersList.length : Object.keys(globalScores).length);
+      // ===== CONTRIBUTIONS =====
+      const handleAddContrib = (e) => {
+        e.preventDefault();
+        if (!isAdmin) return showToast('ලොක් එක අරින්න!','error');
+        const amt = Number(newContrib.amount);
+        if (!amt || amt <= 0) return showToast('නිවැරදි මුදලක් ඇතුළත් කරන්න!','error');
+        const entry = { id: Date.now(), name: newContrib.name, amount: amt, note: newContrib.note, date: newContrib.date, time: getCurrentTimeString() };
+        const contribs = [entry, ...(twData.contributions||[])];
+        const fund = (twData.commonFund||0) + amt;
+        saveTw({ contributions: contribs, commonFund: fund });
+        setNewContrib({ name: activeMembers[0], amount:'', note:'', date: getTodayDate() });
+        showToast(`Rs.${amt.toLocaleString()} - ${newContrib.name} දෑව්වා!`);
+      };
+
+      const deleteContrib = (c) => {
+        if (!isAdmin) return showToast('ලොක් එක අරින්න!','error');
+        if (!confirm('මෙය මකා දැමීමට අවශ්‍යද?')) return;
+        const contribs = (twData.contributions||[]).filter(x => x.id !== c.id);
+        const fund = (twData.commonFund||0) - c.amount;
+        saveTw({ contributions: contribs, commonFund: fund });
+        showToast('මකා දමන ලදී','info');
+      };
+
+      // ===== EXPENSES =====
+      const handleAddExp = (e) => {
+        e.preventDefault();
+        if (!isAdmin) return showToast('ලොක් එක අරින්න!','error');
+        const amt = Number(newExp.amount);
+        if (!amt || amt <= 0) return showToast('නිවැරදි මුදලක් ඇතුළත් කරන්න!','error');
         
-        if(!amISpectator && document.getElementById('target-score-display')) {
-            document.getElementById('target-score-display').innerText = targetScore;
-            
-            let startBtn = document.getElementById('start-round-btn');
-            if(onlinePlayersList.length >= 2) {
-                startBtn.style.background = '#34495e'; startBtn.innerText = '🚀 ඊළඟ වටය පටන් ගන්න'; startBtn.disabled = false;
-            } else {
-                startBtn.style.background = '#7f8c8d'; startBtn.innerText = '⏳ තව කෙනෙක් එනතුරු රැඳී සිටින්න...'; startBtn.disabled = true;
+        const isCommon = newExp.payer === 'පොදු මුදලෙන්';
+        const entry = { 
+            id: Date.now(), 
+            category: newExp.category, 
+            amount: amt, 
+            payer: newExp.payer, 
+            note: newExp.note, 
+            date: newExp.date, 
+            time: getCurrentTimeString(), 
+            settled: isCommon,
+            settledAmount: isCommon ? amt : 0 
+        };
+        
+        const exps = [entry, ...(twData.expenses||[])];
+        let fund = twData.commonFund||0;
+        if (isCommon) fund -= amt;
+        
+        saveTw({ expenses: exps, commonFund: fund });
+        setNewExp({ category: (twData.categories||[])[0]||'ඉන්ධන', amount:'', payer:'පොදු මුදලෙන්', note:'', date: getTodayDate() });
+        showToast('වියදම සේව් විය!');
+      };
+
+      const deleteExp = (exp) => {
+        if (!isAdmin) return showToast('ලොක් එක අරින්න!','error');
+        if (!confirm('මෙය මකා දැමීමට අවශ්‍යද?')) return;
+        const exps = (twData.expenses||[]).filter(x => x.id !== exp.id);
+        let fund = twData.commonFund||0;
+        fund += (exp.settledAmount || 0);
+        saveTw({ expenses: exps, commonFund: fund });
+        showToast('මකා දමන ලදී','info');
+      };
+
+      const settleExp = (exp) => {
+        if (!isAdmin) return showToast('ලොක් එක අරින්න!','error');
+        const remaining = exp.amount - (exp.settledAmount || 0);
+        
+        const input = prompt(`"${exp.category}" සඳහා ${exp.payer} ට ගෙවිය යුතු ඉතිරි මුදල: Rs.${remaining}\n\nදැන් ගෙවන මුදල ඇතුළත් කරන්න:`, remaining);
+        if (input === null) return;
+        
+        const payAmt = Number(input);
+        if (isNaN(payAmt) || payAmt <= 0 || payAmt > remaining) return alert('වැරදි මුදලක් ඇතුළත් කර ඇත!');
+
+        const newSettledAmount = (exp.settledAmount || 0) + payAmt;
+        const isFullySettled = newSettledAmount >= exp.amount;
+
+        const exps = (twData.expenses||[]).map(x => x.id === exp.id ? {...x, settledAmount: newSettledAmount, settled: isFullySettled} : x);
+        const fund = (twData.commonFund||0) - payAmt;
+        
+        saveTw({ expenses: exps, commonFund: fund });
+        showToast(`Rs.${payAmt.toLocaleString()} ක් ගෙව්වා ✓`);
+      };
+
+      // ===== EDIT TX (MODAL LOGIC) =====
+      const openEditModal = (tx) => {
+        if (!isAdmin) return;
+        setEditingTx({...tx}); // Clone tx for editing
+      };
+
+      const handleSaveEdit = (e) => {
+        e.preventDefault();
+        if(!isAdmin || !editingTx) return;
+
+        const newAmt = Number(editingTx.amount);
+        if (isNaN(newAmt) || newAmt < 0) return alert('වැරදි මුදලක්!');
+
+        let fund = twData.commonFund || 0;
+
+        if (editingTx.txType === 'contrib') {
+            const originalTx = (twData.contributions||[]).find(c => c.id === editingTx.id);
+            if(originalTx) {
+              const diff = newAmt - originalTx.amount;
+              fund += diff;
+              const contribs = (twData.contributions||[]).map(c => c.id === editingTx.id ? {...c, amount: newAmt, note: editingTx.note, date: editingTx.date} : c);
+              saveTw({ contributions: contribs, commonFund: fund });
+            }
+        } else {
+            const originalTx = (twData.expenses||[]).find(c => c.id === editingTx.id);
+            if(originalTx) {
+              if (newAmt < (originalTx.settledAmount || 0)) {
+                  return alert('දැනටමත් ගෙවා ඇති මුදලට වඩා අඩුවෙන් යාවත්කාලීන කළ නොහැක. මුලින් වියදම මකා දමන්න.');
+              }
+              
+              const isFullySettled = (originalTx.settledAmount || 0) >= newAmt && newAmt > 0;
+              const exps = (twData.expenses||[]).map(exp => exp.id === editingTx.id ? {...exp, amount: newAmt, note: editingTx.note, date: editingTx.date, settled: isFullySettled} : exp);
+              
+              if (originalTx.payer === 'පොදු මුදලෙන්') {
+                  const diff = newAmt - originalTx.amount;
+                  fund -= diff; 
+                  exps.forEach(exp => { if(exp.id === editingTx.id) exp.settledAmount = newAmt; });
+              }
+              saveTw({ expenses: exps, commonFund: fund });
             }
         }
+        showToast('යාවත්කාලීන කරන ලදී!');
+        setEditingTx(null);
+      };
 
-        onlinePlayersList.forEach(player => {
-            let score = globalScores[player]; 
-            let debt = globalDebts[player] || 0;
-            let fullAnimal = globalAvatars[player] || "👤"; let emoji = fullAnimal.split(' ')[0]; let levelBadge = getPlayerLevelBadge(allTimeWins[player] || 0);
-            
-            let debtBadgeHTML = debt > 0 ? `<span class="debt-badge">💳 ණය: ${debt}</span>` : "";
-            
-            listStr += `<span class="player-tag"><span class="rank-badge">${levelBadge}</span> ${emoji} ${player} <span class="score-badge">💰 ${score}</span> ${debtBadgeHTML}</span>`;
+      // ===== ADMIN ACTIONS =====
+      const changeAdminPin = () => {
+          const np = prompt('නව ඇඩ්මින් PIN එක ඇතුළත් කරන්න:');
+          if(np && np.trim()) { saveTw({adminPin: np.trim()}); showToast('PIN මාරු කළා!'); }
+      };
+
+      const resetUserPin = (member) => {
+          if(!confirm(`${member} ගේ PIN එක මකා දැමීමට අවශ්‍යද?`)) return;
+          const pins = {...(twData.userPins||{})};
+          delete pins[member];
+          saveTw({userPins: pins});
+          showToast('PIN මකා දමන ලදී.');
+      };
+
+      const addCategory = () => {
+          const nc = prompt('නව කාණ්ඩයේ නම:');
+          if(nc && nc.trim() && !(twData.categories||[]).includes(nc.trim())) {
+              saveTw({categories: [...(twData.categories||[]), nc.trim()]});
+              showToast('එකතු කළා!');
+          }
+      };
+      
+      const removeCategory = (cat) => {
+          if(!confirm(`"${cat}" කාණ්ඩය ඉවත් කරන්නද?`)) return;
+          saveTw({categories: (twData.categories||[]).filter(c => c !== cat)});
+      };
+
+      const addMember = () => {
+          const nm = prompt('නව සාමාජිකයාගේ නම:');
+          if(nm && nm.trim() && !activeMembers.includes(nm.trim())) {
+              saveTw({members: [...activeMembers, nm.trim()]});
+              showToast('සාමාජිකයෙක් එකතු කළා!');
+          }
+      };
+
+      const removeMember = (m) => {
+          if(!confirm(`"${m}" සාමාජිකයා ඉවත් කරන්නද?`)) return;
+          saveTw({members: activeMembers.filter(x => x !== m)});
+      };
+
+      // NEW: Adjust Common Fund Directly
+      const adjustCommonFund = () => {
+          const input = prompt(`වත්මන් පොදු ශේෂය: Rs.${twData.commonFund||0}\n\nනව පොදු ශේෂය කීයද විය යුත්තේ? (Rs.)`, twData.commonFund||0);
+          if (input !== null) {
+              const newAmount = Number(input);
+              if(!isNaN(newAmount)) {
+                  saveTw({commonFund: newAmount});
+                  showToast('පොදු ශේෂය යාවත්කාලීන විය!');
+              } else {
+                  alert('නිවැරදි මුදලක් ඇතුළත් කරන්න!');
+              }
+          }
+      };
+
+      // NEW: Factory Reset App Data
+      const resetSystemData = () => {
+          const check1 = confirm('අවවාදයයි! සියලුම ගනුදෙනු දත්ත (History) සහ පොදු මුදල මකා දැමීමට අවශ්‍යද?');
+          if(check1) {
+              const check2 = prompt('මෙම ක්‍රියාව ආපසු හැරවිය නොහැක. මකා දැමීමට අවශ්‍ය නම් "DELETE" ලෙස ටයිප් කරන්න:');
+              if(check2 === 'DELETE') {
+                  saveTw({
+                      contributions: [],
+                      expenses: [],
+                      commonFund: 0
+                  });
+                  showToast('සියලුම දත්ත සාර්ථකව මකා දමන ලදී!', 'info');
+              } else {
+                  alert('ඇතුළත් කළ වචනය වැරදියි. ක්‍රියාව අවලංගු කෙරිනි.');
+              }
+          }
+      };
+
+      // ===== COMPUTED =====
+      const totalContribs = (twData.contributions||[]).reduce((s,c) => s+c.amount, 0);
+      const totalExps = (twData.expenses||[]).reduce((s,e) => s+e.amount, 0);
+      const settledExps = (twData.expenses||[]).reduce((s,e) => s+(e.settledAmount||0), 0);
+      const pendingExps = (twData.expenses||[]).filter(e => e.amount > (e.settledAmount||0) && e.payer !== 'පොදු මුදලෙන්');
+
+      const perPersonContribs = useMemo(() => {
+        const m = {}; activeMembers.forEach(n => m[n]=0);
+        (twData.contributions||[]).forEach(c => { m[c.name] = (m[c.name]||0) + c.amount; });
+        return m;
+      }, [twData.contributions, activeMembers]);
+
+      const perPersonUnsettled = useMemo(() => {
+        const m = {};
+        (twData.expenses||[]).filter(e => e.payer !== 'පොදු මුදලෙන්').forEach(e => { 
+            const remaining = e.amount - (e.settledAmount || 0);
+            if(remaining > 0) m[e.payer] = (m[e.payer]||0) + remaining; 
         });
+        return m;
+      }, [twData.expenses]);
+
+      const contribChart = activeMembers.filter(m => (perPersonContribs[m]||0)>0).map((m,i) => ({ name:m, amount:perPersonContribs[m], color:CHART_COLORS[i%8] }));
+      const expCatTotals = useMemo(() => {
+        const t = {};
+        (twData.expenses||[]).forEach(e => { t[e.category]=(t[e.category]||0)+e.amount; });
+        return Object.entries(t).map(([name,amount],i) => ({ name, amount, color:CHART_COLORS[(i+3)%8] }));
+      }, [twData.expenses]);
+
+      // ===== LOADING =====
+      if (isLoading) return (
+        <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-gray-900">
+          <div className="text-xl font-bold text-indigo-500 animate-pulse"><i className="fas fa-spinner fa-spin mr-2"></i>ලබා ගනිමින්...</div>
+        </div>
+      );
+
+      // ===== LOGIN SCREEN =====
+      if (!currentUser) {
+        const finalName = selectedName === 'NEW' ? customName.trim() : selectedName;
+        const isNew = finalName && !(twData.userPins||{})[finalName];
         
-        document.getElementById('player-list').innerHTML = listStr || "<span style='color:red;'>කවුරුත් නැත (අලුත් කරන්න)</span>";
+        return (
+          <div className="min-h-screen flex items-center justify-center bg-slate-100 dark:bg-gray-900 p-4 relative overflow-hidden">
+            <div className="fixed top-4 right-4 flex flex-col gap-2 z-50 pointer-events-none">
+              {toasts.map(t => <div key={t.id} className={`px-4 py-2 rounded-full text-white text-sm font-bold shadow-lg animate-fade-in ${t.type==='error'?'bg-red-600':'bg-emerald-600'}`}>{t.msg}</div>)}
+            </div>
+            <div className="absolute inset-0 tw-header opacity-10 z-0"></div>
+            <div className="bg-white dark:bg-gray-800 p-8 rounded-3xl shadow-2xl w-full max-w-sm flex flex-col items-center animate-fade-in z-10 border border-white/50 dark:border-gray-700">
+              <div className="bg-blue-100 dark:bg-blue-900/50 p-5 rounded-full mb-4 shadow-inner">
+                <i className={`fa-solid ${loginStep===1?'fa-motorcycle':'fa-lock'} text-4xl text-blue-600 dark:text-blue-400`}></i>
+              </div>
+              <h1 className="text-3xl font-black mb-1 text-gray-800 dark:text-white tracking-tight">අපේ ත්‍රීවිල්</h1>
+              <p className="text-gray-400 text-xs mb-6">Three-Wheeler Accounts</p>
+
+              {loginStep === 1 ? (
+                <React.Fragment>
+                  <p className="text-gray-500 dark:text-gray-400 text-sm mb-6 font-bold">ඔබගේ නම තෝරන්න</p>
+                  <div className="w-full mb-4 relative">
+                    <i className="fa-solid fa-user absolute left-4 top-4 text-gray-400"></i>
+                    <select value={selectedName} onChange={e => { setSelectedName(e.target.value); setCustomName(''); }} className="w-full p-3 pl-10 border-2 border-blue-100 focus:border-blue-500 dark:border-gray-600 rounded-xl outline-none bg-gray-50 dark:bg-gray-700 dark:text-white font-bold appearance-none">
+                      {activeMembers.map(n => <option key={n} value={n}>{n}</option>)}
+                      <option value="NEW">+ අලුත් නමක්...</option>
+                    </select>
+                    <i className="fa-solid fa-chevron-down absolute right-4 top-4 text-gray-400 pointer-events-none"></i>
+                  </div>
+                  {selectedName === 'NEW' && (
+                    <input type="text" placeholder="ඔබේ නම ටයිප් කරන්න..." value={customName} onChange={e => setCustomName(e.target.value)} className="w-full p-3 border-2 border-blue-300 rounded-xl mb-4 outline-none bg-blue-50 dark:bg-gray-700 dark:text-white font-bold text-center animate-fade-in"/>
+                  )}
+                  <button onClick={handleLoginNext} disabled={selectedName==='NEW'?!customName.trim():!selectedName} className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 disabled:text-gray-500 text-white py-3.5 rounded-xl font-black text-lg shadow-lg transition-all">
+                    ඉදිරියට <i className="fa-solid fa-arrow-right ml-2"></i>
+                  </button>
+                </React.Fragment>
+              ) : (
+                <React.Fragment>
+                  <p className="text-gray-800 dark:text-white font-black text-lg mb-1">Hi, {finalName}!</p>
+                  <p className="text-gray-500 text-xs mb-6 font-bold text-center">{isNew ? 'නව PIN එකක් සාදන්න.' : 'PIN ඇතුළත් කරන්න.'}</p>
+                  <input type="password" pattern="[0-9]*" inputMode="numeric" placeholder={isNew?'නව PIN...':'PIN...'} value={pinInput} onChange={e => setPinInput(e.target.value)} className="w-full p-4 border-2 border-blue-300 rounded-xl mb-6 outline-none bg-blue-50 dark:bg-gray-700 dark:text-white font-black text-center tracking-[0.5em] text-xl animate-fade-in"/>
+                  <div className="flex w-full gap-3">
+                    <button onClick={() => { setLoginStep(1); setPinInput(''); }} className="flex-1 bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-white py-3.5 rounded-xl font-bold">ආපසු</button>
+                    <button onClick={handleLoginConfirm} className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3.5 rounded-xl font-black shadow-lg">ඇතුල් වන්න</button>
+                  </div>
+                </React.Fragment>
+              )}
+            </div>
+          </div>
+        );
+      }
+
+      // ===== MAIN APP =====
+      return (
+        <div className="min-h-screen pb-28 relative">
+
+          {/* Toasts */}
+          <div className="fixed bottom-28 left-0 right-0 z-50 flex flex-col items-center gap-2 pointer-events-none">
+            {toasts.map(t => <div key={t.id} className={`px-4 py-2 rounded-full text-white text-sm font-bold shadow-lg animate-fade-in ${t.type==='error'?'bg-red-600':'bg-blue-600'}`}>{t.msg}</div>)}
+          </div>
+
+          {/* Header */}
+          <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-10 shadow-sm p-3 sm:p-4">
+            <div className="max-w-5xl mx-auto flex justify-between items-center gap-2">
+              <div className="flex items-center gap-2">
+                <div className="tw-header text-white p-2 rounded-lg">
+                  <i className="fa-solid fa-motorcycle text-lg"></i>
+                </div>
+                <div>
+                  <h1 className="text-xl sm:text-2xl font-bold dark:text-white leading-tight">අපේ ත්‍රීවිල්</h1>
+                  <span className="text-[10px] font-bold text-gray-500 dark:text-gray-400">Hi, {currentUser}!</span>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button onClick={toggleDark} className="p-2 text-gray-500 dark:text-gray-300">
+                  <i className={`fas ${isDarkMode?'fa-sun text-yellow-400':'fa-moon'}`}></i>
+                </button>
+                <button onClick={toggleAdmin} className={`px-3 py-2 rounded-lg border text-sm shadow-sm transition-colors ${isAdmin?'bg-emerald-100 border-emerald-300 text-emerald-700':'bg-gray-100 border-gray-300 text-gray-600 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-300'}`}>
+                  <i className={`fa-solid ${isAdmin?'fa-unlock':'fa-lock'}`}></i>
+                </button>
+              </div>
+            </div>
+          </header>
+
+          <main className="max-w-5xl mx-auto px-4 py-5 space-y-4">
+
+            {/* Hero Banner */}
+            <div className="tw-header rounded-2xl p-5 text-white shadow-xl relative overflow-hidden">
+              <div className="absolute -top-6 -right-6 w-32 h-32 bg-white/5 rounded-full"></div>
+              <div className="absolute -bottom-8 -left-8 w-40 h-40 bg-white/5 rounded-full"></div>
+              <div className="relative z-10">
+                <p className="text-blue-200 text-xs font-medium mb-0.5">{formatDateDisplay(currentTime)}</p>
+                <p className="text-2xl font-black tracking-wide mb-4">{formatTimeDisplay(currentTime)}</p>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="bg-white/10 rounded-xl p-3 border border-white/10">
+                    <p className="text-blue-200 text-xs mb-1">පොදු ශේෂය</p>
+                    <p className={`text-2xl font-black ${(twData.commonFund||0)<0?'text-red-300':'text-white'}`}>Rs.{(twData.commonFund||0).toLocaleString()}</p>
+                  </div>
+                  <div className="bg-white/10 rounded-xl p-3 border border-white/10">
+                    <p className="text-blue-200 text-xs mb-1">මුළු ගෙව්ව ගාන</p>
+                    <p className="text-2xl font-black text-emerald-300">Rs.{totalContribs.toLocaleString()}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Admin lock notice */}
+            {!isAdmin && (
+              <div className="text-[13px] text-rose-600 font-bold text-center bg-rose-50 dark:bg-rose-900/30 dark:text-rose-400 p-2.5 rounded-lg border border-rose-100 dark:border-rose-800">
+                <i className="fa-solid fa-lock mr-1"></i> දත්ත වෙනස් කිරීමට ලොක් එක අරින්න.
+              </div>
+            )}
+
+            {/* Sub nav */}
+            <div className="flex gap-2 overflow-x-auto hide-scrollbar pb-1">
+              {[
+                {id:'dashboard', icon:'fa-gauge', label:'සාරාංශය'},
+                {id:'contribute', icon:'fa-circle-plus', label:'මුදල් දෙන්න'},
+                {id:'expense', icon:'fa-receipt', label:'වියදම'},
+                {id:'history', icon:'fa-list-ul', label:'ඉතිහාසය'},
+                ...(isAdmin ? [{id:'admin', icon:'fa-gear', label:'සැකසුම්'}] : [])
+              ].map(s => (
+                <button key={s.id} onClick={() => setActiveTab(s.id)}
+                  className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap border transition-all ${activeTab===s.id?'bg-blue-600 text-white border-blue-600 shadow-md':'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700'}`}>
+                  <i className={`fa-solid ${s.icon}`}></i> {s.label}
+                </button>
+              ))}
+            </div>
+
+            {/* ===== DASHBOARD ===== */}
+            {activeTab === 'dashboard' && (
+              <div className="space-y-4 animate-fade-in">
+
+                {(twData.commonFund||0) < 0 && (
+                  <div className="bg-red-600 text-white p-3 rounded-xl flex items-center gap-2 text-sm font-bold">
+                    <i className="fa-solid fa-triangle-exclamation text-xl"></i> අවධානයයි! ශේෂය හිඟ වෙලා!
+                  </div>
+                )}
+
+                {/* Per-person */}
+                <div className="bg-white dark:bg-gray-800 rounded-2xl p-4 border border-gray-200 dark:border-gray-700 shadow-sm">
+                  <h3 className="font-bold text-gray-800 dark:text-white mb-3 flex items-center gap-2">
+                    <i className="fa-solid fa-users text-blue-500"></i> කවුද කීය දෑව්ව?
+                  </h3>
+                  <div className="grid grid-cols-2 gap-2 mb-3">
+                    {activeMembers.map((m,i) => {
+                      const contrib = perPersonContribs[m]||0;
+                      const unsettled = perPersonUnsettled[m]||0;
+                      return (
+                        <div key={m} className="bg-gray-50 dark:bg-gray-700 rounded-xl p-3 border border-gray-100 dark:border-gray-600">
+                          <div className="flex items-center gap-2 mb-1">
+                            <div className="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-black" style={{background:CHART_COLORS[i%8]}}>{m[0]}</div>
+                            <span className="font-bold text-sm dark:text-white">{m}</span>
+                          </div>
+                          <p className="text-emerald-600 dark:text-emerald-400 font-black text-sm">Rs.{contrib.toLocaleString()}</p>
+                          {unsettled > 0 && <p className="text-rose-500 text-[10px] font-bold mt-0.5 tw-pending">පොදු මුදලින් ගෙවිය යුතු: Rs.{unsettled.toLocaleString()}</p>}
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <DonutChart data={contribChart} title="දායකත්ව" />
+                </div>
+
+                {/* Pending expenses */}
+                {pendingExps.length > 0 && (
+                  <div className="bg-amber-50 dark:bg-amber-900/20 rounded-2xl p-4 border border-amber-200 dark:border-amber-800">
+                    <h3 className="font-bold text-amber-800 dark:text-amber-400 mb-3 flex items-center gap-2">
+                      <i className="fa-solid fa-clock-rotate-left tw-pending"></i> ගෙවීමට ඇති වියදම්
+                    </h3>
+                    <div className="space-y-2">
+                      {pendingExps.map(exp => {
+                        const remain = exp.amount - (exp.settledAmount||0);
+                        return (
+                        <div key={exp.id} className="bg-white dark:bg-gray-800 p-3 rounded-xl border border-amber-100 dark:border-gray-700 flex flex-col sm:flex-row justify-between sm:items-center gap-2">
+                          <div>
+                            <p className="font-bold text-sm dark:text-white">{exp.category}{exp.note?` - ${exp.note}`:''}</p>
+                            <p className="text-xs text-gray-500">{exp.date} <span className="text-indigo-500 font-bold ml-1">[{exp.payer}]</span></p>
+                          </div>
+                          <div className="flex items-center justify-between sm:justify-end gap-2">
+                            <div className="text-right">
+                                <span className="font-black text-rose-600 dark:text-rose-400 block text-sm">වියදම: Rs.{exp.amount.toLocaleString()}</span>
+                                <span className="font-bold text-amber-600 dark:text-amber-400 block text-[10px]">ඉතිරි: Rs.{remain.toLocaleString()}</span>
+                            </div>
+                            {isAdmin && <button onClick={() => settleExp(exp)} className="bg-emerald-500 hover:bg-emerald-600 text-white text-xs px-3 py-2 rounded-lg font-bold shadow-md">ගෙවන්න</button>}
+                          </div>
+                        </div>
+                      )})}
+                    </div>
+                  </div>
+                )}
+
+                {/* Summary */}
+                <div className="bg-white dark:bg-gray-800 rounded-2xl p-4 border border-gray-200 dark:border-gray-700">
+                  <h3 className="font-bold text-gray-700 dark:text-white mb-3 flex items-center gap-2">
+                    <i className="fa-solid fa-calculator text-indigo-500"></i> සාරාංශය
+                  </h3>
+                  <div className="space-y-1.5 text-sm">
+                    {[
+                      ['මුළු දායකත්ව (අතට ආව):', `Rs.${totalContribs.toLocaleString()}`, 'text-emerald-600'],
+                      ['සම්පූර්ණ වියදම්:', `Rs.${totalExps.toLocaleString()}`, 'text-rose-600'],
+                      ['පොදු මුදලෙන් ගෙව්ව වියදම්:', `Rs.${settledExps.toLocaleString()}`, 'text-blue-600'],
+                    ].map(([label, val, cls]) => (
+                      <div key={label} className="flex justify-between py-1.5 border-b border-gray-100 dark:border-gray-700">
+                        <span className="text-gray-600 dark:text-gray-400">{label}</span>
+                        <span className={`font-black ${cls}`}>{val}</span>
+                      </div>
+                    ))}
+                    <div className="flex justify-between py-2">
+                      <span className="font-bold dark:text-white">වත්මන් පොදු ශේෂය:</span>
+                      <span className={`font-black text-lg ${(twData.commonFund||0)<0?'text-red-600':'text-emerald-600'}`}>Rs.{(twData.commonFund||0).toLocaleString()}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ===== CONTRIBUTIONS ===== */}
+            {activeTab === 'contribute' && (
+              <div className="space-y-4 animate-fade-in">
+                <div className="bg-white dark:bg-gray-800 rounded-2xl p-5 border border-gray-200 dark:border-gray-700">
+                  <h3 className="font-bold text-gray-800 dark:text-white mb-4 flex items-center gap-2">
+                    <i className="fa-solid fa-circle-plus text-emerald-500"></i> පොදු මුදලට මුදල් දාන්න
+                  </h3>
+                  {isAdmin ? (
+                    <form onSubmit={handleAddContrib} className="space-y-3">
+                      <div>
+                        <label className="text-xs font-bold text-gray-500 dark:text-gray-400 mb-1 block">දෑව්වේ කවුද?</label>
+                        <select value={newContrib.name} onChange={e => setNewContrib({...newContrib, name:e.target.value})} className="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-xl outline-none dark:bg-gray-700 dark:text-white font-bold">
+                          {activeMembers.map(m => <option key={m}>{m}</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold text-gray-500 dark:text-gray-400 mb-1 block">මුදල (Rs.)</label>
+                        <input type="number" required placeholder="Rs..." value={newContrib.amount} onChange={e => setNewContrib({...newContrib, amount:e.target.value})} className="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-xl outline-none dark:bg-gray-700 dark:text-white font-black text-lg"/>
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold text-gray-500 dark:text-gray-400 mb-1 block">සටහන</label>
+                        <input type="text" placeholder="සටහන (අමතර)..." value={newContrib.note} onChange={e => setNewContrib({...newContrib, note:e.target.value})} className="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-xl outline-none dark:bg-gray-700 dark:text-white"/>
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold text-gray-500 dark:text-gray-400 mb-1 block">දිනය</label>
+                        <input type="date" value={newContrib.date} onChange={e => setNewContrib({...newContrib, date:e.target.value})} className="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-xl outline-none dark:bg-gray-700 dark:text-white"/>
+                      </div>
+                      <button type="submit" className="w-full bg-emerald-600 hover:bg-emerald-700 text-white p-3.5 rounded-xl font-black text-base shadow-md transition-colors">
+                        <i className="fa-solid fa-plus mr-2"></i>මුදල් එකතු කරන්න
+                      </button>
+                    </form>
+                  ) : <p className="text-center text-gray-400 py-6 text-sm">ලොක් එක අරින්න</p>}
+                </div>
+              </div>
+            )}
+
+            {/* ===== EXPENSE ===== */}
+            {activeTab === 'expense' && (
+              <div className="space-y-4 animate-fade-in">
+                <div className="bg-white dark:bg-gray-800 rounded-2xl p-5 border border-gray-200 dark:border-gray-700">
+                  <h3 className="font-bold text-gray-800 dark:text-white mb-4 flex items-center gap-2">
+                    <i className="fa-solid fa-receipt text-rose-500"></i> වියදමක් දාන්න
+                  </h3>
+                  {isAdmin ? (
+                    <form onSubmit={handleAddExp} className="space-y-3">
+                      <div>
+                        <label className="text-xs font-bold text-gray-500 dark:text-gray-400 mb-1 block">වියදම් කාණ්ඩය</label>
+                        <select value={newExp.category} onChange={e => setNewExp({...newExp, category:e.target.value})} className="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-xl outline-none dark:bg-gray-700 dark:text-white font-bold text-blue-700 dark:text-blue-400">
+                          {(twData.categories||[]).map(c => <option key={c}>{c}</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold text-gray-500 dark:text-gray-400 mb-1 block">ගෙව්වේ කවුද? (පොදු මුදලෙන්ද/කෙනෙක්ද)</label>
+                        <select value={newExp.payer} onChange={e => setNewExp({...newExp, payer:e.target.value})} className="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-xl outline-none dark:bg-gray-700 dark:text-white font-bold">
+                          <option value="පොදු මුදලෙන්">පොදු මුදලෙන් ඍජුවම ගෙව්වා</option>
+                          {activeMembers.map(m => <option key={m} value={m}>{m} අතින් ගෙව්වා</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold text-gray-500 dark:text-gray-400 mb-1 block">වියදම් වූ මුළු මුදල (Rs.)</label>
+                        <input type="number" required placeholder="Rs..." value={newExp.amount} onChange={e => setNewExp({...newExp, amount:e.target.value})} className="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-xl outline-none dark:bg-gray-700 dark:text-white font-black text-lg"/>
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold text-gray-500 dark:text-gray-400 mb-1 block">සටහන</label>
+                        <input type="text" placeholder="සටහන (අමතර)..." value={newExp.note} onChange={e => setNewExp({...newExp, note:e.target.value})} className="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-xl outline-none dark:bg-gray-700 dark:text-white"/>
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold text-gray-500 dark:text-gray-400 mb-1 block">දිනය</label>
+                        <input type="date" value={newExp.date} onChange={e => setNewExp({...newExp, date:e.target.value})} className="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-xl outline-none dark:bg-gray-700 dark:text-white"/>
+                      </div>
+                      {newExp.payer !== 'පොදු මුදලෙන්' && (
+                        <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-3 text-xs text-amber-800 dark:text-amber-300 font-bold flex items-center gap-2">
+                          <i className="fa-solid fa-circle-info text-lg"></i>
+                          <div>
+                            මෙය <b>{newExp.payer}</b> අතින් ගිය වියදමක් බැවින් පොදු මුදලින් මෙය ගෙවිය යුතු 'Pending' වියදමක් ලෙස සටහන් වේ.
+                          </div>
+                        </div>
+                      )}
+                      <button type="submit" className="w-full bg-rose-600 hover:bg-rose-700 text-white p-3.5 rounded-xl font-black text-base shadow-md transition-colors">
+                        <i className="fa-solid fa-plus mr-2"></i>වියදම සටහන් කරන්න
+                      </button>
+                    </form>
+                  ) : <p className="text-center text-gray-400 py-6 text-sm">ලොක් එක අරින්න</p>}
+                </div>
+              </div>
+            )}
+
+            {/* ===== HISTORY ===== */}
+            {activeTab === 'history' && (
+              <div className="space-y-4 animate-fade-in">
+                <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+                  <div className="p-4 border-b border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40">
+                    <h3 className="font-bold text-gray-800 dark:text-white flex items-center gap-2">
+                      <i className="fa-solid fa-clock-rotate-left text-indigo-500"></i> සම්පූර්ණ ගනුදෙනු ඉතිහාසය
+                    </h3>
+                  </div>
+                  {(() => {
+                    const all = [
+                      ...(twData.contributions||[]).map(c => ({...c, txType:'contrib'})),
+                      ...(twData.expenses||[]).map(e => ({...e, txType:'expense'}))
+                    ].sort((a,b) => b.id - a.id);
+                    if (!all.length) return <p className="text-center text-gray-400 py-8 text-sm">ඉතිහාසය හිස්</p>;
+                    return (
+                      <div className="divide-y divide-gray-100 dark:divide-gray-700">
+                        {all.map(tx => (
+                          <div key={`${tx.txType}-${tx.id}`} className="flex items-center justify-between p-4 hover:bg-gray-50 dark:hover:bg-gray-900/50 transition-colors">
+                            <div className="flex items-center gap-3">
+                              <div className={`w-9 h-9 rounded-full flex items-center justify-center text-white text-sm font-black flex-shrink-0 ${tx.txType==='contrib'?'bg-emerald-500':'bg-rose-500'}`}>
+                                <i className={`fa-solid ${tx.txType==='contrib'?'fa-arrow-down':'fa-arrow-up'} text-xs`}></i>
+                              </div>
+                              <div>
+                                <p className="font-bold text-sm dark:text-white flex items-center gap-1.5 flex-wrap">
+                                  {tx.txType==='contrib' ? tx.name : tx.category}
+                                  {tx.txType==='expense' && tx.payer!=='පොදු මුදලෙන්' && <span className="text-[9px] bg-indigo-100 text-indigo-700 px-1 rounded font-bold border border-indigo-200">{tx.payer}</span>}
+                                </p>
+                                <p className="text-[10px] text-gray-500">{tx.date} · {tx.time}</p>
+                                {tx.note && <p className="text-[10px] text-indigo-500 mt-0.5">{tx.note}</p>}
+                                {tx.txType==='expense' && tx.payer!=='පොදු මුදලෙන්' && (
+                                    <p className="text-[10px] font-bold text-amber-600 mt-0.5">
+                                        ගෙවා ඇත්තේ: Rs.{(tx.settledAmount||0)} / Rs.{tx.amount}
+                                    </p>
+                                )}
+                              </div>
+                            </div>
+                            <div className="flex flex-col items-end gap-1">
+                              <p className={`font-black text-sm whitespace-nowrap ${tx.txType==='contrib'?'text-emerald-600 dark:text-emerald-400':'text-rose-600 dark:text-rose-400'}`}>
+                                {tx.txType==='contrib'?'+':'-'}Rs.{tx.amount.toLocaleString()}
+                              </p>
+                              {isAdmin && (
+                                  <div className="flex gap-1.5 mt-1">
+                                    <button onClick={() => openEditModal(tx)} className="text-blue-500 hover:text-blue-700 bg-blue-50 dark:bg-gray-800 p-1.5 rounded"><i className="fa-solid fa-pen text-xs"></i></button>
+                                    <button onClick={() => tx.txType==='contrib'?deleteContrib(tx):deleteExp(tx)} className="text-red-500 hover:text-red-700 bg-red-50 dark:bg-gray-800 p-1.5 rounded"><i className="fa-solid fa-trash text-xs"></i></button>
+                                  </div>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })()}
+                </div>
+              </div>
+            )}
+
+            {/* ===== ADMIN SETTINGS ===== */}
+            {activeTab === 'admin' && isAdmin && (
+                <div className="space-y-4 animate-fade-in">
+                    
+                    {/* Database & Fund Adjustments */}
+                    <div className="bg-white dark:bg-gray-800 rounded-2xl p-5 border border-gray-200 dark:border-gray-700">
+                        <h3 className="font-bold text-gray-800 dark:text-white mb-3 flex items-center gap-2">
+                            <i className="fa-solid fa-database text-indigo-500"></i> දත්ත සහ මුදල් වෙනස්කම්
+                        </h3>
+                        <div className="flex flex-col sm:flex-row gap-3">
+                            <button onClick={adjustCommonFund} className="flex-1 text-sm bg-indigo-100 hover:bg-indigo-200 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300 font-bold px-4 py-3 rounded-lg transition-colors shadow-sm">
+                                <i className="fa-solid fa-coins mr-2"></i> පොදු මුදල (අතේ ඇති ගාන) වෙනස් කරන්න
+                            </button>
+                            <button onClick={resetSystemData} className="flex-1 text-sm bg-red-100 hover:bg-red-200 text-red-700 dark:bg-red-900/40 dark:text-red-400 font-bold px-4 py-3 rounded-lg transition-colors shadow-sm border border-red-200 dark:border-red-800">
+                                <i className="fa-solid fa-triangle-exclamation mr-2"></i> සියලුම දත්ත මකා දමන්න (Reset)
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* Security */}
+                    <div className="bg-white dark:bg-gray-800 rounded-2xl p-5 border border-gray-200 dark:border-gray-700">
+                        <h3 className="font-bold text-gray-800 dark:text-white mb-3 flex items-center gap-2">
+                            <i className="fa-solid fa-shield-halved text-blue-500"></i> ආරක්ෂක සැකසුම්
+                        </h3>
+                        <button onClick={changeAdminPin} className="text-sm bg-blue-100 hover:bg-blue-200 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 font-bold px-4 py-2 rounded-lg transition-colors">
+                            <i className="fa-solid fa-key mr-2"></i> ඇඩ්මින් මුරපදය මාරු කරන්න
+                        </button>
+                        
+                        <div className="mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">
+                            <h4 className="text-xs font-bold text-gray-500 mb-2">සාමාජික PIN ඉවත් කිරීම (Reset)</h4>
+                            <div className="flex flex-wrap gap-2">
+                                {activeMembers.map(m => (
+                                    <div key={m} className="flex items-center gap-2 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 px-3 py-1.5 rounded-lg">
+                                        <span className="text-sm font-bold dark:text-white">{m}</span>
+                                        {(twData.userPins||{})[m] ? (
+                                            <button onClick={() => resetUserPin(m)} className="text-rose-500 hover:text-rose-700 text-[10px] font-bold bg-rose-50 dark:bg-rose-900/30 px-1.5 py-0.5 rounded">Reset PIN</button>
+                                        ) : (
+                                            <span className="text-[10px] text-gray-400">PIN නැත</span>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Members */}
+                    <div className="bg-white dark:bg-gray-800 rounded-2xl p-5 border border-gray-200 dark:border-gray-700">
+                        <h3 className="font-bold text-gray-800 dark:text-white mb-3 flex items-center gap-2">
+                            <i className="fa-solid fa-users-gear text-emerald-500"></i> සාමාජිකයන්
+                        </h3>
+                        <div className="flex gap-2 mb-3">
+                            <button onClick={addMember} className="bg-emerald-100 hover:bg-emerald-200 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 text-sm font-bold px-4 py-2 rounded-lg">
+                                <i className="fa-solid fa-plus mr-1"></i> අලුත් සාමාජිකයෙක්
+                            </button>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                            {activeMembers.map(m => (
+                                <div key={m} className="flex items-center gap-2 bg-emerald-50 dark:bg-gray-700 border border-emerald-200 dark:border-gray-600 px-3 py-1.5 rounded-lg">
+                                    <span className="text-sm font-bold dark:text-white">{m}</span>
+                                    <button onClick={() => removeMember(m)} className="text-red-400 hover:text-red-600 ml-1"><i className="fa-solid fa-xmark"></i></button>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Categories */}
+                    <div className="bg-white dark:bg-gray-800 rounded-2xl p-5 border border-gray-200 dark:border-gray-700">
+                        <h3 className="font-bold text-gray-800 dark:text-white mb-3 flex items-center gap-2">
+                            <i className="fa-solid fa-tags text-amber-500"></i> වියදම් කාණ්ඩ
+                        </h3>
+                        <div className="flex gap-2 mb-3">
+                            <button onClick={addCategory} className="bg-amber-100 hover:bg-amber-200 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 text-sm font-bold px-4 py-2 rounded-lg">
+                                <i className="fa-solid fa-plus mr-1"></i> අලුත් කාණ්ඩයක්
+                            </button>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                            {(twData.categories||[]).map(c => (
+                                <div key={c} className="flex items-center gap-2 bg-amber-50 dark:bg-gray-700 border border-amber-200 dark:border-gray-600 px-3 py-1.5 rounded-lg">
+                                    <span className="text-sm font-bold dark:text-white">{c}</span>
+                                    <button onClick={() => removeCategory(c)} className="text-red-400 hover:text-red-600 ml-1"><i className="fa-solid fa-xmark"></i></button>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                </div>
+            )}
+
+          </main>
+
+          {/* EDIT TRANSACTION MODAL */}
+          {editingTx && (
+            <div className="fixed inset-0 z-[100] modal-overlay flex justify-center items-center p-4">
+                <div className="bg-white dark:bg-gray-800 w-full max-w-sm rounded-2xl shadow-2xl p-6 animate-fade-in border border-gray-200 dark:border-gray-700">
+                    <div className="flex justify-between items-center mb-4">
+                        <h3 className="text-lg font-black dark:text-white">ගනුදෙනුව යාවත්කාලීන කරන්න</h3>
+                        <button onClick={() => setEditingTx(null)} className="text-gray-400 hover:text-rose-500"><i className="fa-solid fa-xmark text-xl"></i></button>
+                    </div>
+                    <form onSubmit={handleSaveEdit} className="space-y-4">
+                        <div>
+                            <label className="text-xs font-bold text-gray-500 dark:text-gray-400 mb-1 block">මුදල (Rs.)</label>
+                            <input type="number" required value={editingTx.amount} onChange={e => setEditingTx({...editingTx, amount: e.target.value})} className="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-xl outline-none dark:bg-gray-700 dark:text-white font-black text-lg"/>
+                        </div>
+                        <div>
+                            <label className="text-xs font-bold text-gray-500 dark:text-gray-400 mb-1 block">සටහන</label>
+                            <input type="text" value={editingTx.note || ''} onChange={e => setEditingTx({...editingTx, note: e.target.value})} className="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-xl outline-none dark:bg-gray-700 dark:text-white"/>
+                        </div>
+                        <div>
+                            <label className="text-xs font-bold text-gray-500 dark:text-gray-400 mb-1 block">දිනය</label>
+                            <input type="date" value={editingTx.date} onChange={e => setEditingTx({...editingTx, date: e.target.value})} className="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-xl outline-none dark:bg-gray-700 dark:text-white"/>
+                        </div>
+                        <button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white p-3.5 rounded-xl font-black text-base shadow-md transition-colors mt-2">
+                            <i className="fa-solid fa-check mr-2"></i>සේව් කරන්න
+                        </button>
+                    </form>
+                </div>
+            </div>
+          )}
+
+          {/* Bottom Nav */}
+          <nav className="fixed bottom-0 left-0 right-0 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-800 h-[72px] flex justify-around items-center z-50 shadow-lg px-2">
+            {[
+              {id:'dashboard', icon:'fa-gauge', text:'පුවරුව'},
+              {id:'contribute', icon:'fa-circle-plus', text:'මුදල් දාන්න'},
+              {id:'expense', icon:'fa-receipt', text:'වියදම'},
+              {id:'history', icon:'fa-list-ul', text:'ඉතිහාසය'},
+              ...(isAdmin ? [{id:'admin', icon:'fa-gear', text:'සැකසුම්'}] : [])
+            ].map(tab => (
+              <button key={tab.id} onClick={() => setActiveTab(tab.id)}
+                className={`flex flex-col items-center justify-center p-1 w-full transition-all ${activeTab===tab.id?'text-blue-600 dark:text-blue-400 font-extrabold':'text-gray-500 dark:text-gray-400'}`}>
+                <i className={`fa-solid ${tab.icon} text-[18px] mb-1`}></i>
+                <span className="text-[9px] sm:text-[10px] whitespace-nowrap">{tab.text}</span>
+              </button>
+            ))}
+          </nav>
+
+        </div>
+      );
     }
 
-    function checkSeriesWinner() {
-        if(amISpectator) return;
-        let playersList = Object.keys(globalScores).filter(p => activeUsers.includes(p));
-        let targetScore = getTargetScore(playersList.length > 0 ? playersList.length : Object.keys(globalScores).length);
-        let seriesWinner = null;
-        for(let player of playersList) { if(globalScores[player] >= targetScore) seriesWinner = player; }
-        
-        const winBox = document.getElementById('series-winner');
-        if(seriesWinner) {
-            winBox.style.display = 'block'; let animalFace = seriesWinner.split(' ')[0] || '👑';
-            winBox.innerHTML = `🏆 තරඟාවලියේ ශූරයා 🏆<br><div class="victory-dancer">${animalFace}</div><span style="font-size:30px; font-weight:900;">${seriesWinner}</span><br><span style="color:#fff; font-size:16px;">ලකුණු ${targetScore} සම්පූර්ණයි!</span>`;
-            if(!tournamentWonFired) { fireBigConfetti(); playWinSound(); tournamentWonFired = true; db.ref('tournament_locked').set(false); db.ref('all_time_wins/' + seriesWinner).transaction(c => (c||0) + 1); }
-        } else { winBox.style.display = 'none'; tournamentWonFired = false; }
-    }
-
-    function generateBoard() {
-        if(amISpectator) return; myMarks = []; pendingSelection = null; myTheme = Math.floor(Math.random() * 100); 
-        let p = Array.from({length: 25}, (_, i) => i + 1).sort(() => Math.random() - 0.5); myNums = p;
-        db.ref('live_sync/' + myName).set({ n: myNums, m: myMarks, t: myTheme }); renderBoard();
-    }
-
-    function renderBoard() {
-        if(amISpectator) return; const container = document.getElementById('main-board'); if(myNums.length === 0) return;
-        container.style = getThemeStyleString(myTheme); container.innerHTML = "";
-        myNums.forEach(n => {
-            const div = document.createElement('div'); div.className = 'cell' + (myMarks.includes(n) ? ' marked' : (pendingSelection === n ? ' selected' : '')); div.innerText = n;
-            div.onclick = () => { if(gameState === 'playing' && turnOrder[currentTurnIdx] === myName && !myMarks.includes(n)) { pendingSelection = n; renderBoard(); document.getElementById('confirm-btn').style.display = 'block'; } };
-            container.appendChild(div);
-        });
-    }
-
-    function confirmSelection() {
-        if(pendingSelection && !amISpectator) {
-            db.ref('game/calls/' + pendingSelection).set(true); db.ref('game/settings/currentTurn').set((currentTurnIdx + 1) % turnOrder.length); db.ref('game/settings/turnStart').set(firebase.database.ServerValue.TIMESTAMP);
-            pendingSelection = null; document.getElementById('confirm-btn').style.display = 'none';
-        }
-    }
-
-    function startGame() {
-        if(amISpectator) return;
-        let onlinePlayers = Object.keys(globalScores).filter(p => activeUsers.includes(p));
-        let playersToPlay = onlinePlayers.length >= 2 ? onlinePlayers : Object.keys(globalScores);
-
-        if(playersToPlay.length < 2) return alert("අවම වශයෙන් ක්‍රීඩකයින් දෙදෙනෙක්වත් සිටිය යුතුය!");
-        if(globalScores[myName] < MATCH_FEE) return alert(`❌ ඔබට සල්ලි මදි! මැච් එකට 💰 ${MATCH_FEE} ක් අවශ්‍යයි.`);
-
-        db.ref('tournament_locked').set(true); let isTimer = document.getElementById('timer-checkbox').checked;
-        db.ref().update({ 'game/settings/state': 'playing', 'game/settings/turnOrder': playersToPlay.sort(()=>Math.random()-0.5), 'game/settings/currentTurn': 0, 'game/calls': null, 'game/winner': null, 'game/settings/timerEnabled': isTimer, 'game/settings/turnStart': firebase.database.ServerValue.TIMESTAMP });
-    }
-
-    function handleSettings(s) {
-        if(amISpectator) return; const d = s.val();
-        if(!d || d.state === 'waiting') {
-            gameState = 'waiting'; isWinning = false; 
-            document.getElementById('reaction-bar').style.display = 'none';
-            if(timerInterval) clearInterval(timerInterval); document.getElementById('timer-bar-container').style.display = 'none';
-            switchScreen('lobby-screen'); document.getElementById('winner-announcement').innerText = ""; document.getElementById('next-round-btn').style.display = 'none';
-            for(let i=0; i<5; i++) document.getElementById('l'+i).classList.remove('active'); generateBoard(); 
-        } else {
-            let oldTurn = currentTurnIdx; gameState = d.state; turnOrder = d.turnOrder || []; currentTurnIdx = d.currentTurn || 0; timerEnabled = d.timerEnabled || false; turnStartTime = d.turnStart || Date.now();
-            switchScreen('game-screen'); document.getElementById('reaction-bar').style.display = 'flex';
-            renderBoard(); manageTimer();
-
-            if(!turnOrder.includes(myName)) {
-                document.getElementById('app-header').className = 'header-active-wait'; document.getElementById('turn-status').innerText = "👀 තරඟයක් පැවැත්වේ. ඊළඟ වටය තෙක් රැඳී සිටින්න..."; document.getElementById('turn-status').style.background = "#f39c12"; document.getElementById('main-board').classList.add('disabled-board'); document.getElementById('confirm-btn').style.display = 'none'; document.getElementById('reaction-bar').style.display = 'none';
-            } else { updateTurnUI(oldTurn !== currentTurnIdx); }
-        }
-    }
-
-    function manageTimer() {
-        if(timerInterval) clearInterval(timerInterval); document.getElementById('timer-bar-container').style.display = timerEnabled ? 'block' : 'none';
-        if(timerEnabled && gameState === 'playing') {
-            timerInterval = setInterval(() => {
-                let elapsed = Date.now() - turnStartTime; let left = 10000 - elapsed; let pct = Math.max(0, (left / 10000) * 100); document.getElementById('timer-bar').style.width = pct + "%";
-                if(left <= 0 && turnOrder[currentTurnIdx] === myName) {
-                    clearInterval(timerInterval); pendingSelection = null; document.getElementById('confirm-btn').style.display = 'none'; renderBoard();
-                    db.ref('game/settings/currentTurn').set((currentTurnIdx + 1) % turnOrder.length); db.ref('game/settings/turnStart').set(firebase.database.ServerValue.TIMESTAMP);
-                }
-            }, 100);
-        }
-    }
-
-    function updateTurnUI(turnChanged) {
-        if(gameState === 'finished' || !turnOrder.includes(myName) || amISpectator) return;
-        const cur = turnOrder[currentTurnIdx]; const hdr = document.getElementById('app-header');
-        if(cur === myName) {
-            hdr.className = 'header-active-me'; document.getElementById('turn-status').innerText = "⭐ ඔබේ වාරය! ⭐"; document.getElementById('main-board').classList.remove('disabled-board'); if(turnChanged) playTurnSound();
-        } else {
-            let emoji = (globalAvatars[cur] || "👤").split(' ')[0]; hdr.className = 'header-active-wait'; document.getElementById('turn-status').innerText = `⏳ දැන් ${emoji} ${cur} ගේ වාරය...`; document.getElementById('main-board').classList.add('disabled-board'); document.getElementById('confirm-btn').style.display = 'none'; pendingSelection = null;
-        }
-    }
-
-    function handleCalls(s) {
-        if(gameState !== 'playing' || amISpectator) return;
-        const calls = s.val() ? Object.keys(s.val()).map(Number) : []; myMarks = []; calls.forEach(n => { if(myNums.includes(n)) myMarks.push(n); });
-        renderBoard(); db.ref('live_sync/' + myName + '/m').set(myMarks); if(turnOrder.includes(myName)) checkWin();
-    }
-
-    function handleSync(s) { if(amISpectator) return; lastSyncData = s.val() || {}; renderSyncUI(); }
-
-    function renderSyncUI() {
-        if(amISpectator) return; const container = document.getElementById('opponents-list'); container.innerHTML = "";
-        Object.entries(lastSyncData).forEach(([u, info]) => {
-            if(u !== myName && turnOrder.includes(u)) {
-                let scoreText = `<span style="font-size:14px; font-weight:bold; color:#e67e22;">💰 ${globalScores[u] || 0}</span>`;
-                let oppStyle = `style="background:var(--card-bg); ${getThemeStyleString(info.t || 0)}"`;
-                let levelBadge = getPlayerLevelBadge(allTimeWins[u] || 0); let emoji = (globalAvatars[u] || "👤").split(' ')[0];
-                let throwBtns = `<span><button class="throw-btn" onclick="throwItem('${u}', '🍅')">🍅</button> <button class="throw-btn" onclick="throwItem('${u}', '🥚')">🥚</button></span>`;
-
-                container.innerHTML += `<div class="opp-card dynamic-theme" ${oppStyle}><div style="font-size:16px; font-weight:bold; display:flex; align-items:center; justify-content:space-between;"><span>${levelBadge} ${emoji} ${u}</span> <span>${throwBtns} ${scoreText}</span></div></div>`;
-            }
-        });
-    }
-
-    function checkWin() {
-        if(amISpectator) return; const wins = [[0,1,2,3,4],[5,6,7,8,9],[10,11,12,13,14],[15,16,17,18,19],[20,21,22,23,24],[0,5,10,15,20],[1,6,11,16,21],[2,7,12,17,22],[3,8,13,18,23],[4,9,14,19,24],[0,6,12,18,24],[4,8,12,16,20]];
-        let count = 0; wins.forEach(p => { if(p.every(i => myMarks.includes(myNums[i]))) count++; });
-        for(let i=0; i<5; i++) document.getElementById('l'+i).className = "b-letter " + (i < count ? 'active' : '');
-        if(count >= 5 && gameState === 'playing' && !isWinning) { isWinning = true; autoClaimWin(); }
-    }
-
-    function autoClaimWin() {
-        db.ref('scores').once('value', s => {
-            db.ref('debts').once('value', d => {
-                let currentScores = s.val() || {}; let currentDebts = d.val() || {};
-                let updates = { 'game/settings/state': 'finished', 'game/winner': myName };
-                
-                if(turnOrder.length > 1) {
-                    let winnerGain = (turnOrder.length - 1) * MATCH_FEE;
-                    turnOrder.forEach(player => {
-                        let sc = currentScores[player] !== undefined ? currentScores[player] : 20;
-                        if(player === myName) {
-                            let pDebt = currentDebts[player] || 0; let bankTook = 0;
-                            if(pDebt > 0) {
-                                if(winnerGain >= pDebt) { bankTook = pDebt; winnerGain -= pDebt; updates['debts/' + player] = 0; } 
-                                else { bankTook = winnerGain; updates['debts/' + player] = pDebt - winnerGain; winnerGain = 0; }
-                            }
-                            updates['scores/' + player] = sc + winnerGain;
-                            db.ref('game/settings/bankCut').set(bankTook); 
-                        } else { updates['scores/' + player] = sc - MATCH_FEE; }
-                    });
-                }
-                db.ref().update(updates);
-            });
-        });
-    }
-
-    function handleWinner(s) {
-        if(amISpectator) return; const w = s.val();
-        if(w) {
-            gameState = 'finished'; if(timerInterval) clearInterval(timerInterval); document.getElementById('timer-bar-container').style.display = 'none';
-            db.ref('game/settings/bankCut').once('value', bSnap => {
-                let bankCut = bSnap.val() || 0;
-                let actualGain = (turnOrder.length - 1) * MATCH_FEE - bankCut;
-                let gainInfo = turnOrder.length > 1 ? (w === myName ? (bankCut > 0 ? `(💰 +${actualGain} එකතු විය. බැංකුව ණය වෙනුවෙන් 💰${bankCut} ක් කැපුවා!)` : `(💰 +${actualGain} එකතු විය)`) : `(💰 -${MATCH_FEE} අඩු විය)`) : "";
-                
-                let animalFace = (globalAvatars[w] || "👑").split(' ')[0]; let danceHTML = `<div class="victory-dancer">${animalFace}</div>`;
-                document.getElementById('winner-announcement').innerHTML = `${danceHTML}🎉 ${w} දිනුවා! 🎉<br><span style="font-size:16px;">${gainInfo}</span>`;
-                if(turnOrder.includes(myName)) { document.getElementById('next-round-btn').style.display = 'block'; }
-                document.getElementById('turn-status').innerText = "වටය අවසන්!"; document.getElementById('turn-status').style.background = "#eee"; document.getElementById('turn-status').style.color = "var(--text-color)"; document.getElementById('main-board').classList.add('disabled-board'); document.getElementById('confirm-btn').style.display = 'none';
-                fireSmallConfetti(); playWinSound(); 
-            });
-        }
-    }
-
-    function requestNextRound() { db.ref().update({ 'game/settings/state': 'waiting', 'game/calls': null, 'game/winner': null, 'live_sync': null, 'game/settings/bankCut': null }); }
-</script>
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
 </body>
 </html>
